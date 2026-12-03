@@ -7,7 +7,7 @@
     "dev": "vp dev",
     "check": "vp check",
     "test": "vp test",
-    "build": "pnpm --filter '@payuzs/*' run build"
+    "build": "vp build"
   },
   "devDependencies": {
     "typescript": "catalog:",
