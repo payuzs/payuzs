@@ -29,10 +29,14 @@ export function createExpressApp(options?: CreateExpressAppOptions): Express {
     },
   });
 
-  app.post("/api/click/webhook", (req, res) => {
+  app.post("/api/click/webhook", (req, res, next) => {
     void (async () => {
-      const result = await clickHandler.handleRequest(req.body as ClickWebhookPayload);
-      res.json(result);
+      try {
+        const result = await clickHandler.handleRequest(req.body as ClickWebhookPayload);
+        res.json(result);
+      } catch (err) {
+        next(err);
+      }
     })();
   });
 

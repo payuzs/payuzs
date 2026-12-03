@@ -4,11 +4,11 @@
 
 **Goal:** Establish a modern, zero-dependency, tree-shakeable pnpm monorepo for Uzbekistan payment gateways with `@payuzs/core`, `@payuzs/click`, and `@payuzs/sdk` umbrella packages built with Vite+.
 
-**Architecture:** Monorepo with three core packages (`packages/core`, `packages/click`, `packages/sdk`) and runnable example apps (`apps/example-express`, `apps/example-hono`). Crypto algorithms (MD5, HMAC, SHA) and HTTP clients use zero external runtime dependencies. Dual ESM/CJS outputs with `"sideEffects": false` ensure complete tree-shakability.
+**Architecture:** Monorepo with three core packages (`packages/core`, `packages/click`, `packages/sdk`) and runnable example apps (`examples/express`, `examples/hono`). Crypto algorithms (MD5, HMAC, SHA) and HTTP clients use zero external runtime dependencies. Dual ESM/CJS outputs with `"sideEffects": false` ensure complete tree-shakability.
 
 **Tech Stack:** TypeScript, Vite+ (`vp`), pnpm workspaces, Vitest, Oxlint, Oxfmt.
 
-**Spec:** [docs/superpowers/specs/2026-11-25-payuzs-sdk-repo-organization-design.md](file:///home/nozim/Work/payuzs/docs/superpowers/specs/2026-11-25-payuzs-sdk-repo-organization-design.md)
+**Spec:** [2026-11-25-payuzs-sdk-repo-organization-design.md](../specs/2026-11-25-payuzs-sdk-repo-organization-design.md)
 
 ---
 
@@ -399,14 +399,14 @@ payuzs/
 
 **Files:**
 
-- Create: `apps/example-express/package.json`
-- Create: `apps/example-express/tsconfig.json`
-- Create: `apps/example-express/src/index.ts`
-- Create: `apps/example-express/tests/server.test.ts`
-- Create: `apps/example-hono/package.json`
-- Create: `apps/example-hono/tsconfig.json`
-- Create: `apps/example-hono/src/index.ts`
-- Create: `apps/example-hono/tests/server.test.ts`
+- Create: `examples/express/package.json`
+- Create: `examples/express/tsconfig.json`
+- Create: `examples/express/src/index.ts`
+- Create: `examples/express/tests/server.test.ts`
+- Create: `examples/hono/package.json`
+- Create: `examples/hono/tsconfig.json`
+- Create: `examples/hono/src/index.ts`
+- Create: `examples/hono/tests/server.test.ts`
 
 **Interfaces:**
 
@@ -427,6 +427,6 @@ payuzs/
 
 - [ ] **Step 4: Commit**
   ```bash
-  git add apps
+  git add examples
   git commit -m "feat(examples): add runnable Express and Hono integration examples"
   ```

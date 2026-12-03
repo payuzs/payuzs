@@ -1,26 +1,28 @@
 import type { WebhookHandler } from "@payuzs/core";
-import { ClickError, getClickErrorMessage } from "./errors.js";
+import { ClickError } from "./errors.js";
 import { verifyClickSignature } from "./signature.js";
 import {
   ClickAction,
-  ClickErrorCode,
+  type ClickCallbackErrorCode,
   type ClickCompleteContext,
   type ClickCompleteResult,
+  ClickErrorCode,
   type ClickPrepareContext,
   type ClickPrepareResult,
   type ClickWebhookConfig,
   type ClickWebhookPayload,
   type ClickWebhookResponse,
 } from "./types.js";
-
-function parseFormUrlEncoded(text: string): Record<string, string> {
-  const params = new URLSearchParams(text);
-  const result: Record<string, string> = {};
-  for (const [key, value] of params.entries()) {
-    result[key] = value;
-  }
-  return result;
-}
+import {
+  buildErrorResponse,
+  buildSuccessResponse,
+  extractSafeIds,
+  hasRequiredWebhookFields,
+  isNonEmptyScalar,
+  isNonEmptyString,
+  normalizeCallbackErrorCode,
+  parseClickWebhookPayload,
+} from "./webhook-utils.js";
 
 export class ClickWebhookHandler implements WebhookHandler<
   ClickWebhookPayload,
@@ -31,13 +33,13 @@ export class ClickWebhookHandler implements WebhookHandler<
   readonly secretKey: string;
   private readonly onPrepare?: (
     ctx: ClickPrepareContext,
-  ) => Promise<ClickPrepareResult | ClickErrorCode>;
+  ) => Promise<ClickPrepareResult | ClickCallbackErrorCode>;
   private readonly onComplete?: (
     ctx: ClickCompleteContext,
-  ) => Promise<ClickCompleteResult | ClickErrorCode>;
+  ) => Promise<ClickCompleteResult | ClickCallbackErrorCode>;
   private readonly onCancel?: (
     ctx: ClickCompleteContext,
-  ) => Promise<ClickCompleteResult | ClickErrorCode | void>;
+  ) => Promise<ClickCompleteResult | ClickCallbackErrorCode | void>;
 
   constructor(config: ClickWebhookConfig) {
     this.serviceId = config.serviceId;
@@ -54,19 +56,7 @@ export class ClickWebhookHandler implements WebhookHandler<
     merchantPrepareId?: number | string;
     merchantConfirmId?: number | string;
   }): ClickWebhookResponse {
-    const res: ClickWebhookResponse = {
-      click_trans_id: params.clickTransId,
-      merchant_trans_id: params.merchantTransId,
-      error: ClickErrorCode.Success,
-      error_note: "Success",
-    };
-    if (params.merchantPrepareId !== undefined) {
-      res.merchant_prepare_id = params.merchantPrepareId;
-    }
-    if (params.merchantConfirmId !== undefined) {
-      res.merchant_confirm_id = params.merchantConfirmId;
-    }
-    return res;
+    return buildSuccessResponse(params);
   }
 
   static createErrorResponse(params: {
@@ -76,40 +66,32 @@ export class ClickWebhookHandler implements WebhookHandler<
     errorNote?: string;
     merchantPrepareId?: number | string;
   }): ClickWebhookResponse {
-    const res: ClickWebhookResponse = {
-      click_trans_id: params.clickTransId,
-      merchant_trans_id: params.merchantTransId,
-      error: params.error,
-      error_note: params.errorNote ?? getClickErrorMessage(params.error),
-    };
-    if (params.merchantPrepareId !== undefined) {
-      res.merchant_prepare_id = params.merchantPrepareId;
-    }
-    return res;
+    return buildErrorResponse(params);
   }
 
   verifySignature(payload: ClickWebhookPayload): boolean {
     return verifyClickSignature(payload, this.secretKey);
   }
 
-  private async parsePayload(
-    request: ClickWebhookPayload | Request | string,
-  ): Promise<ClickWebhookPayload> {
-    if (typeof request === "string") {
-      try {
-        return JSON.parse(request) as ClickWebhookPayload;
-      } catch {
-        return parseFormUrlEncoded(request) as unknown as ClickWebhookPayload;
-      }
+  private mapCaughtError(
+    err: unknown,
+    clickTransId: number,
+    merchantTransId: string,
+  ): ClickWebhookResponse {
+    if (err instanceof ClickError) {
+      return ClickWebhookHandler.createErrorResponse({
+        clickTransId,
+        merchantTransId,
+        error: err.code,
+        errorNote: err.errorNote,
+      });
     }
-    if (typeof Request !== "undefined" && request instanceof Request) {
-      const contentType = (request.headers.get("content-type") ?? "").toLowerCase();
-      if (contentType.includes("application/x-www-form-urlencoded")) {
-        return parseFormUrlEncoded(await request.text()) as unknown as ClickWebhookPayload;
-      }
-      return (await request.json()) as ClickWebhookPayload;
-    }
-    return request as ClickWebhookPayload;
+    return ClickWebhookHandler.createErrorResponse({
+      clickTransId,
+      merchantTransId,
+      error: ClickErrorCode.ErrorUpdate,
+      errorNote: "Internal error",
+    });
   }
 
   async handleRequest(
@@ -117,7 +99,7 @@ export class ClickWebhookHandler implements WebhookHandler<
   ): Promise<ClickWebhookResponse> {
     let payload: ClickWebhookPayload;
     try {
-      payload = await this.parsePayload(request);
+      payload = await parseClickWebhookPayload(request);
     } catch {
       return ClickWebhookHandler.createErrorResponse({
         clickTransId: 0,
@@ -127,29 +109,24 @@ export class ClickWebhookHandler implements WebhookHandler<
       });
     }
 
-    if (
-      typeof payload !== "object" ||
-      payload === null ||
-      payload.click_trans_id === undefined ||
-      payload.service_id === undefined ||
-      payload.merchant_trans_id === undefined ||
-      payload.amount === null ||
-      payload.amount === undefined ||
-      String(payload.amount).trim() === "" ||
-      payload.action === undefined ||
-      payload.sign_string === undefined
-    ) {
+    if (!hasRequiredWebhookFields(payload)) {
+      const safeIds = extractSafeIds(payload);
       return ClickWebhookHandler.createErrorResponse({
-        clickTransId: Number(payload?.click_trans_id ?? 0),
-        merchantTransId: String(payload?.merchant_trans_id ?? ""),
+        ...safeIds,
         error: ClickErrorCode.ErrorRequest,
         errorNote: "Missing required click parameters",
       });
     }
 
     const clickTransId = Number(payload.click_trans_id);
-    const merchantTransId = String(payload.merchant_trans_id);
+    const merchantTransId = payload.merchant_trans_id;
     const action = Number(payload.action);
+    const amount = Number(payload.amount);
+    const errorCode = Number(payload.error);
+    const merchantPrepareId = isNonEmptyScalar(payload.merchant_prepare_id)
+      ? String(payload.merchant_prepare_id)
+      : undefined;
+    const errorNote = typeof payload.error_note === "string" ? payload.error_note : undefined;
 
     if (String(payload.service_id) !== String(this.serviceId)) {
       return ClickWebhookHandler.createErrorResponse({
@@ -169,32 +146,48 @@ export class ClickWebhookHandler implements WebhookHandler<
       });
     }
 
-    if (Number(payload.error) < 0) {
+    if (errorCode < 0) {
       if (action === ClickAction.Complete && this.onCancel) {
         try {
-          await this.onCancel({
+          const cancelResult = await this.onCancel({
             clickTransId,
             serviceId: String(payload.service_id),
             merchantTransId,
-            merchantPrepareId:
-              payload.merchant_prepare_id === undefined
-                ? undefined
-                : String(payload.merchant_prepare_id),
-            amount: Number(payload.amount),
-            signTime: String(payload.sign_time),
-            error: Number(payload.error),
-            errorNote: payload.error_note,
+            merchantPrepareId,
+            amount,
+            signTime: payload.sign_time,
+            error: errorCode,
+            errorNote,
             rawPayload: payload,
           });
-        } catch {
-          // Keep response clean
+          if (
+            typeof cancelResult === "number" &&
+            cancelResult !== ClickErrorCode.TransactionCanceled
+          ) {
+            return ClickWebhookHandler.createErrorResponse({
+              clickTransId,
+              merchantTransId,
+              error: normalizeCallbackErrorCode(cancelResult),
+            });
+          }
+        } catch (err: unknown) {
+          return this.mapCaughtError(err, clickTransId, merchantTransId);
         }
       }
       return ClickWebhookHandler.createErrorResponse({
         clickTransId,
         merchantTransId,
         error: ClickErrorCode.TransactionCanceled,
-        errorNote: payload.error_note ?? "Transaction cancelled",
+        errorNote: errorNote ?? "Transaction cancelled",
+      });
+    }
+
+    if (errorCode !== ClickErrorCode.Success) {
+      return ClickWebhookHandler.createErrorResponse({
+        clickTransId,
+        merchantTransId,
+        error: ClickErrorCode.ErrorRequest,
+        errorNote: "Invalid click error status",
       });
     }
 
@@ -208,28 +201,33 @@ export class ClickWebhookHandler implements WebhookHandler<
             errorNote: "Action not found",
           });
         }
-
         const result = await this.onPrepare({
           clickTransId,
           serviceId: String(payload.service_id),
           merchantTransId,
-          amount: Number(payload.amount),
-          signTime: String(payload.sign_time),
+          amount,
+          signTime: payload.sign_time,
           rawPayload: payload,
         });
-
         if (typeof result === "number") {
           return ClickWebhookHandler.createErrorResponse({
             clickTransId,
             merchantTransId,
-            error: result,
+            error: normalizeCallbackErrorCode(result),
           });
         }
-
+        const prepObj = result as ClickPrepareResult | null | undefined;
+        if (!isNonEmptyString(prepObj?.merchantPrepareId)) {
+          return ClickWebhookHandler.createErrorResponse({
+            clickTransId,
+            merchantTransId,
+            error: ClickErrorCode.ErrorUpdate,
+          });
+        }
         return ClickWebhookHandler.createSuccessResponse({
           clickTransId,
           merchantTransId,
-          merchantPrepareId: result.merchantPrepareId,
+          merchantPrepareId: prepObj.merchantPrepareId,
         });
       }
 
@@ -242,34 +240,37 @@ export class ClickWebhookHandler implements WebhookHandler<
             errorNote: "Action not found",
           });
         }
-
         const result = await this.onComplete({
           clickTransId,
           serviceId: String(payload.service_id),
           merchantTransId,
-          merchantPrepareId:
-            payload.merchant_prepare_id === undefined
-              ? undefined
-              : String(payload.merchant_prepare_id),
-          amount: Number(payload.amount),
-          signTime: String(payload.sign_time),
+          merchantPrepareId,
+          amount,
+          signTime: payload.sign_time,
           rawPayload: payload,
         });
-
         if (typeof result === "number") {
           return ClickWebhookHandler.createErrorResponse({
             clickTransId,
             merchantTransId,
-            merchantPrepareId: payload.merchant_prepare_id,
-            error: result,
+            merchantPrepareId,
+            error: normalizeCallbackErrorCode(result),
           });
         }
-
+        const compObj = result as ClickCompleteResult | null | undefined;
+        if (!isNonEmptyString(compObj?.merchantConfirmId)) {
+          return ClickWebhookHandler.createErrorResponse({
+            clickTransId,
+            merchantTransId,
+            merchantPrepareId,
+            error: ClickErrorCode.ErrorUpdate,
+          });
+        }
         return ClickWebhookHandler.createSuccessResponse({
           clickTransId,
           merchantTransId,
-          merchantPrepareId: payload.merchant_prepare_id,
-          merchantConfirmId: result.merchantConfirmId,
+          merchantPrepareId,
+          merchantConfirmId: compObj.merchantConfirmId,
         });
       }
 
@@ -280,20 +281,7 @@ export class ClickWebhookHandler implements WebhookHandler<
         errorNote: `Unknown action: ${action}`,
       });
     } catch (err: unknown) {
-      if (err instanceof ClickError) {
-        return ClickWebhookHandler.createErrorResponse({
-          clickTransId,
-          merchantTransId,
-          error: err.code,
-          errorNote: err.errorNote,
-        });
-      }
-      return ClickWebhookHandler.createErrorResponse({
-        clickTransId,
-        merchantTransId,
-        error: ClickErrorCode.ErrorUpdate,
-        errorNote: err instanceof Error ? err.message : "Internal error",
-      });
+      return this.mapCaughtError(err, clickTransId, merchantTransId);
     }
   }
 }

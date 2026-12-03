@@ -116,11 +116,15 @@ export interface ClickCompleteResult {
   merchantConfirmId: string;
 }
 
+export type ClickCallbackErrorCode = Exclude<ClickErrorCode, ClickErrorCode.Success>;
+
 export interface ClickWebhookConfig {
   serviceId: string;
   merchantId: string;
   secretKey: string;
-  onPrepare?: (ctx: ClickPrepareContext) => Promise<ClickPrepareResult | ClickErrorCode>;
-  onComplete?: (ctx: ClickCompleteContext) => Promise<ClickCompleteResult | ClickErrorCode>;
-  onCancel?: (ctx: ClickCompleteContext) => Promise<ClickCompleteResult | ClickErrorCode | void>;
+  onPrepare?: (ctx: ClickPrepareContext) => Promise<ClickPrepareResult | ClickCallbackErrorCode>;
+  onComplete?: (ctx: ClickCompleteContext) => Promise<ClickCompleteResult | ClickCallbackErrorCode>;
+  onCancel?: (
+    ctx: ClickCompleteContext,
+  ) => Promise<ClickCompleteResult | ClickCallbackErrorCode | void>;
 }

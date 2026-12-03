@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { hmacSha256, sha1, sha256 } from "../src/crypto/hmac.js";
 
 describe("crypto helpers (sha1, sha256, hmacSha256)", () => {
@@ -19,5 +19,17 @@ describe("crypto helpers (sha1, sha256, hmacSha256)", () => {
   it("hmacSha256 produces valid HMAC", async () => {
     const hash = await hmacSha256("key", "The quick brown fox jumps over the lazy dog");
     expect(hash).toBe("f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8");
+  });
+
+  it("falls back to node:crypto webcrypto when globalThis.crypto is unavailable", async () => {
+    vi.stubGlobal("crypto", null);
+    try {
+      expect(await sha1("abc")).toBe("a9993e364706816aba3e25717850c26c9cd0d89d");
+      expect(await hmacSha256("key", "The quick brown fox jumps over the lazy dog")).toBe(
+        "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

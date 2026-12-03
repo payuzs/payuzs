@@ -109,7 +109,7 @@ payuzs/
 ### 5.1 `@payuzs/core`
 
 - **Crypto Subsystem**:
-  - Click requires MD5 hashing of concatenated parameters: `md5(click_trans_id + service_id + secret_key + merchant_trans_id + amount + action + sign_time)`.
+  - Click requires MD5 hashing of concatenated parameters: `md5(click_trans_id + service_id + secret_key + merchant_trans_id + [merchant_prepare_id when action == 1] + amount + action + sign_time)` (omitting `merchant_prepare_id` for `Prepare` / `action == 0` and including it for `Complete` / `action == 1`).
   - Standard `crypto.subtle` does not provide MD5. To ensure 100% zero-dependency execution across Node, Bun, Deno, and Edge environments, `@payuzs/core` implements an RFC 1321 compliant pure TypeScript MD5 hash function (~60 lines) with zero external imports.
   - SHA256 and HMAC utilities use standard Web Crypto API (`globalThis.crypto.subtle`).
 - **HTTP Client**:

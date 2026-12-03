@@ -119,4 +119,39 @@ describe("PayuzsHttpClient", () => {
     const client = new PayuzsHttpClient({ timeoutMs: 50 });
     await expect(client.request("https://api.example.com/timeout")).rejects.toThrow(PayuzsApiError);
   });
+
+  it("merges headers case-insensitively and preserves case-insensitive Content-Type", async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const client = new PayuzsHttpClient({
+      headers: { Authorization: "Bearer old" },
+    });
+    await client.post(
+      "https://api.example.com/order",
+      { amount: 1000 },
+      { headers: { authorization: "Bearer new", "content-type": "application/problem+json" } },
+    );
+
+    const callInit = vi.mocked(globalThis.fetch).mock.calls[0]?.[1] as {
+      headers: Record<string, string>;
+    };
+    expect(callInit.headers.Authorization).toBeUndefined();
+    expect(callInit.headers.authorization).toBe("Bearer new");
+    expect(callInit.headers["Content-Type"]).toBeUndefined();
+    expect(callInit.headers["content-type"]).toBe("application/problem+json");
+  });
+
+  it("wraps response.text() failures in PayuzsApiError", async () => {
+    const brokenResponse = new Response("partial");
+    vi.spyOn(brokenResponse, "text").mockRejectedValueOnce(new Error("stream aborted"));
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce(brokenResponse);
+
+    const client = new PayuzsHttpClient();
+    await expect(client.request("https://api.example.com/stream")).rejects.toThrow(PayuzsApiError);
+  });
 });

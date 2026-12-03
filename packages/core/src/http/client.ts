@@ -1,6 +1,26 @@
 import { PayuzsApiError } from "../errors/api.js";
 import type { HttpClientOptions, RequestOptions } from "../types/index.js";
 
+function mergeHeadersCaseInsensitive(
+  ...sources: Array<Record<string, string> | undefined>
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  const lowerToKey = new Map<string, string>();
+  for (const source of sources) {
+    if (!source) continue;
+    for (const [key, value] of Object.entries(source)) {
+      const lower = key.toLowerCase();
+      const existingKey = lowerToKey.get(lower);
+      if (existingKey !== undefined && existingKey !== key) {
+        delete result[existingKey];
+      }
+      lowerToKey.set(lower, key);
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
 export class PayuzsHttpClient {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
@@ -9,10 +29,10 @@ export class PayuzsHttpClient {
   constructor(options?: HttpClientOptions) {
     this.baseUrl = options?.baseUrl?.replace(/\/+$/u, "") ?? "";
     this.timeoutMs = options?.timeoutMs ?? 30000;
-    this.defaultHeaders = {
-      Accept: "application/json",
-      ...options?.headers,
-    };
+    this.defaultHeaders = mergeHeadersCaseInsensitive(
+      { Accept: "application/json" },
+      options?.headers,
+    );
   }
 
   async request<T>(pathOrUrl: string, options?: RequestOptions): Promise<T> {
@@ -21,10 +41,7 @@ export class PayuzsHttpClient {
       ? pathOrUrl
       : `${this.baseUrl}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
 
-    const headers: Record<string, string> = {
-      ...this.defaultHeaders,
-      ...options?.headers,
-    };
+    const headers = mergeHeadersCaseInsensitive(this.defaultHeaders, options?.headers);
 
     let body: BodyInit | undefined;
     if (options?.body !== undefined) {
@@ -35,7 +52,12 @@ export class PayuzsHttpClient {
       ) {
         body = options.body;
       } else {
-        headers["Content-Type"] = headers["Content-Type"] ?? "application/json";
+        const hasContentType = Object.keys(headers).some(
+          (key) => key.toLowerCase() === "content-type",
+        );
+        if (!hasContentType) {
+          headers["Content-Type"] = "application/json";
+        }
         body = JSON.stringify(options.body);
       }
     }
@@ -44,6 +66,7 @@ export class PayuzsHttpClient {
     const signal = AbortSignal.timeout(timeout);
 
     let response: Response;
+    let rawText: string;
     try {
       response = await globalThis.fetch(url, {
         method: options?.method ?? "GET",
@@ -51,6 +74,7 @@ export class PayuzsHttpClient {
         body,
         signal,
       });
+      rawText = await response.text();
     } catch (err: unknown) {
       if (err instanceof PayuzsApiError) {
         throw err;
@@ -58,8 +82,6 @@ export class PayuzsHttpClient {
       const message = err instanceof Error ? err.message : String(err);
       throw new PayuzsApiError(`Network request failed: ${message}`, 0, err);
     }
-
-    const rawText = await response.text();
     let responseData: unknown = rawText;
     const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
     if (contentType.includes("application/json")) {

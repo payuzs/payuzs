@@ -41,8 +41,13 @@ const webhook = new ClickWebhookHandler({
   merchantId: "67890",
   secretKey: "demo_secret",
   onPrepare: async (ctx) => {
+    // Always verify order existence and exact amount before returning success
     if (ctx.merchantTransId === "invalid_order") {
       return ClickErrorCode.UserNotFound;
+    }
+    const expectedAmount = 50000;
+    if (ctx.amount !== expectedAmount) {
+      return ClickErrorCode.IncorrectAmount;
     }
     return { merchantPrepareId: `prep_${ctx.merchantTransId}` };
   },
