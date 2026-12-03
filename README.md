@@ -14,6 +14,10 @@ Unified, zero-dependency TypeScript/JavaScript SDK for Uzbekistan's payment gate
 
 ## Quick Start (Click)
 
+```bash
+npm install @payuzs/sdk
+```
+
 ```ts
 import { ClickClient, ClickErrorCode, ClickWebhookHandler } from "@payuzs/sdk";
 

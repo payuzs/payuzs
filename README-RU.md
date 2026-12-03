@@ -14,6 +14,10 @@
 
 ## Быстрый старт (Click)
 
+```bash
+npm install @payuzs/sdk
+```
+
 ```ts
 import { ClickClient, ClickErrorCode, ClickWebhookHandler } from "@payuzs/sdk";
 

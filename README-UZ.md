@@ -14,6 +14,10 @@ O'zbekiston to'lov tizimlari va Banking-as-a-Service (BaaS) API'lari uchun yagon
 
 ## Tez boshlash (Click)
 
+```bash
+npm install @payuzs/sdk
+```
+
 ```ts
 import { ClickClient, ClickErrorCode, ClickWebhookHandler } from "@payuzs/sdk";
 
