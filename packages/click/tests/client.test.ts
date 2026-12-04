@@ -1,3 +1,4 @@
+import { PayuzsError } from "@payuzs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ClickClient } from "../src/client.js";
 import { ClickErrorCode } from "../src/types.js";
@@ -203,7 +204,16 @@ describe("ClickClient", () => {
       );
     });
 
-    it("handles refundTransaction endpoint with POST", async () => {
+    it("throws PayuzsError when merchantUserId is missing for Shop API calls", async () => {
+      const client = new ClickClient({
+        serviceId: config.serviceId,
+        merchantId: config.merchantId,
+        secretKey: config.secretKey,
+      });
+      await expect(client.checkTransaction({ paymentId: 112233 })).rejects.toThrow(PayuzsError);
+    });
+
+    it("handles refundTransaction endpoint with DELETE", async () => {
       const client = new ClickClient(config);
       const mockRefundResponse = {
         error: ClickErrorCode.Success,
