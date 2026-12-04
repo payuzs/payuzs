@@ -2,6 +2,16 @@
   "name": "@payuzs/click",
   "version": "0.1.0",
   "description": "Click payment gateway SDK for Payuzs",
+  "homepage": "https://payuzs.github.io/",
+  "bugs": {
+    "url": "https://github.com/payuzs/payuzs/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/payuzs/payuzs.git",
+    "directory": "packages/click"
+  },
   "files": [
     "dist"
   ],
@@ -21,6 +31,9 @@
         "default": "./dist/index.cjs"
       }
     }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "vp pack src/index.ts --dts -f esm,cjs"

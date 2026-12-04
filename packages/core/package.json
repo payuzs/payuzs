@@ -2,6 +2,16 @@
   "name": "@payuzs/core",
   "version": "0.1.0",
   "description": "Core payment gateway contracts, crypto, and HTTP utilities for Payuzs SDK",
+  "homepage": "https://payuzs.github.io/",
+  "bugs": {
+    "url": "https://github.com/payuzs/payuzs/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/payuzs/payuzs.git",
+    "directory": "packages/core"
+  },
   "files": [
     "dist"
   ],
@@ -21,6 +31,9 @@
         "default": "./dist/index.cjs"
       }
     }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "vp pack src/index.ts --dts -f esm,cjs"

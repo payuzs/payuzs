@@ -2,6 +2,16 @@
   "name": "@payuzs/sdk",
   "version": "0.1.0",
   "description": "Unified zero-dependency Uzbekistan payment gateway SDK",
+  "homepage": "https://payuzs.github.io/",
+  "bugs": {
+    "url": "https://github.com/payuzs/payuzs/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/payuzs/payuzs.git",
+    "directory": "packages/sdk"
+  },
   "files": [
     "dist"
   ],
@@ -41,6 +51,9 @@
         "default": "./dist/core.cjs"
       }
     }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "vp pack src/index.ts src/click.ts src/core.ts --dts -f esm,cjs"
