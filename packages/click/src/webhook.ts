@@ -24,12 +24,18 @@ import {
   parseClickWebhookPayload,
 } from "./webhook-utils.js";
 
+/**
+ * Handles Click prepare, complete, and cancel webhooks, always returning a Click-compatible response.
+ */
 export class ClickWebhookHandler implements WebhookHandler<
   ClickWebhookPayload,
   ClickWebhookResponse
 > {
+  /** Click service ID used to validate incoming payloads. */
   readonly serviceId: string;
+  /** Click merchant ID. */
   readonly merchantId: string;
+  /** Secret key used to verify webhook signatures. */
   readonly secretKey: string;
   private readonly onPrepare?: (
     ctx: ClickPrepareContext,
@@ -41,6 +47,7 @@ export class ClickWebhookHandler implements WebhookHandler<
     ctx: ClickCompleteContext,
   ) => Promise<ClickCompleteResult | ClickCallbackErrorCode | void>;
 
+  /** @param config - Click credentials and webhook callbacks. */
   constructor(config: ClickWebhookConfig) {
     this.serviceId = config.serviceId;
     this.merchantId = config.merchantId;
@@ -50,6 +57,7 @@ export class ClickWebhookHandler implements WebhookHandler<
     this.onCancel = config.onCancel;
   }
 
+  /** Builds a successful webhook response with optional prepare and confirm IDs. */
   static createSuccessResponse(params: {
     clickTransId: number | string;
     merchantTransId: string;
@@ -59,6 +67,7 @@ export class ClickWebhookHandler implements WebhookHandler<
     return buildSuccessResponse(params);
   }
 
+  /** Builds an error response, using the standard message when no note is given. */
   static createErrorResponse(params: {
     clickTransId: number | string;
     merchantTransId: string;
@@ -69,6 +78,7 @@ export class ClickWebhookHandler implements WebhookHandler<
     return buildErrorResponse(params);
   }
 
+  /** Verifies a raw payload's MD5 signature using this handler's secret key. */
   verifySignature(payload: ClickWebhookPayload): boolean {
     return verifyClickSignature(payload, this.secretKey);
   }
@@ -94,6 +104,9 @@ export class ClickWebhookHandler implements WebhookHandler<
     });
   }
 
+  /**
+   * Parses, validates, and dispatches a Click webhook request, always returning a response.
+   */
   async handleRequest(
     request: ClickWebhookPayload | Request | string,
   ): Promise<ClickWebhookResponse> {

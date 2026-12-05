@@ -1,6 +1,12 @@
 import { getClickErrorMessage } from "./errors.js";
 import { ClickErrorCode, type ClickWebhookPayload, type ClickWebhookResponse } from "./types.js";
 
+/**
+ * Parses `application/x-www-form-urlencoded` text into a plain object.
+ *
+ * @param text - Form-encoded body.
+ * @returns Key/value pairs; repeated keys keep the last value.
+ */
 export function parseFormUrlEncoded(text: string): Record<string, string> {
   const params = new URLSearchParams(text);
   const result: Record<string, string> = {};
@@ -10,6 +16,17 @@ export function parseFormUrlEncoded(text: string): Record<string, string> {
   return result;
 }
 
+/**
+ * Normalizes a webhook request into a Click payload object.
+ *
+ * Strings are parsed as JSON and fall back to form-urlencoded parsing. A `Request`
+ * is parsed as form-urlencoded when its content type says so, otherwise as JSON.
+ * Any other value is returned as-is.
+ *
+ * @param request - Raw payload object, `Request`, or request body string.
+ * @returns The parsed payload.
+ * @throws When a `Request` body cannot be parsed.
+ */
 export async function parseClickWebhookPayload(
   request: ClickWebhookPayload | Request | string,
 ): Promise<ClickWebhookPayload> {
@@ -30,10 +47,16 @@ export async function parseClickWebhookPayload(
   return request as ClickWebhookPayload;
 }
 
+/**
+ * Type guard for a string with at least one character.
+ */
 export function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value !== "";
 }
 
+/**
+ * Type guard for a finite number or a string that is not whitespace-only.
+ */
 export function isNonEmptyScalar(value: unknown): value is string | number {
   if (typeof value === "number") {
     return Number.isFinite(value);
@@ -44,10 +67,21 @@ export function isNonEmptyScalar(value: unknown): value is string | number {
   return false;
 }
 
+/**
+ * Type guard for a non-empty scalar that converts to a finite number.
+ */
 export function isValidNumberScalar(value: unknown): value is string | number {
   return isNonEmptyScalar(value) && Number.isFinite(Number(value));
 }
 
+/**
+ * Extracts transaction IDs that are safe to echo back in an error response.
+ *
+ * Returns `0` and `""` for missing or invalid values instead of throwing.
+ *
+ * @param payload - Unvalidated webhook payload.
+ * @returns The Click transaction ID (or `0`) and merchant transaction ID (or `""`).
+ */
 export function extractSafeIds(payload: unknown): {
   clickTransId: number;
   merchantTransId: string;
@@ -62,6 +96,13 @@ export function extractSafeIds(payload: unknown): {
   };
 }
 
+/**
+ * Type guard for a payload containing all required Click webhook fields.
+ *
+ * Requires numeric `click_trans_id`, `amount`, `action`, and `error`; non-empty
+ * `service_id`; non-empty string `merchant_trans_id`, `sign_time`, and
+ * `sign_string`.
+ */
 export function hasRequiredWebhookFields(payload: unknown): payload is ClickWebhookPayload {
   if (typeof payload !== "object" || payload === null) {
     return false;
@@ -82,10 +123,22 @@ export function hasRequiredWebhookFields(payload: unknown): payload is ClickWebh
   );
 }
 
+/**
+ * Normalizes an error code returned by a callback.
+ *
+ * `ClickErrorCode.Success` is not a valid error response, so it is mapped to
+ * `ClickErrorCode.ErrorUpdate`. All other codes are returned unchanged.
+ */
 export function normalizeCallbackErrorCode(code: number): ClickErrorCode {
   return code === ClickErrorCode.Success ? ClickErrorCode.ErrorUpdate : (code as ClickErrorCode);
 }
 
+/**
+ * Builds a successful Click webhook response.
+ *
+ * @param params - Transaction IDs and optional prepare/confirm IDs.
+ * @returns A response with `error: ClickErrorCode.Success` and `error_note: "Success"`.
+ */
 export function buildSuccessResponse(params: {
   clickTransId: number | string;
   merchantTransId: string;
@@ -107,6 +160,13 @@ export function buildSuccessResponse(params: {
   return res;
 }
 
+/**
+ * Builds an error Click webhook response.
+ *
+ * @param params - Transaction IDs, error code, optional note, and optional prepare ID.
+ * @returns A response using `errorNote` when provided, otherwise the standard
+ *   message for the error code.
+ */
 export function buildErrorResponse(params: {
   clickTransId: number | string;
   merchantTransId: string;
