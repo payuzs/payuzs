@@ -56,7 +56,7 @@ const webhook = new ClickWebhookHandler({
 
 ## Documentation & Examples
 
-- **Website (EN / UZ / RU):** https://payuzs.github.io/
+- **Website (EN / UZ / RU):** https://payuzs.github.io
 - **Express & Hono examples:** [`examples/express`](https://github.com/payuzs/payuzs/tree/main/examples/express) and [`examples/hono`](https://github.com/payuzs/payuzs/tree/main/examples/hono)
 - **Repository:** https://github.com/payuzs/payuzs
 - **License:** [MIT](LICENSE)

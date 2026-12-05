@@ -26,6 +26,6 @@ const hmac = await hmacSha256("demo_secret", "sample-payload");
 
 ## Documentation
 
-- **Website (EN / UZ / RU):** https://payuzs.github.io/
+- **Website (EN / UZ / RU):** https://payuzs.github.io
 - **Repository:** https://github.com/payuzs/payuzs
 - **License:** [MIT](LICENSE)
