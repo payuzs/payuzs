@@ -1,0 +1,14 @@
+{
+  "name": "example-telegram-grammy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@payuzs/sdk": "workspace:*",
+    "grammy": "^1.48.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

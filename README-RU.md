@@ -57,7 +57,7 @@ const webhook = new ClickWebhookHandler({
 });
 ```
 
-Готовые примеры для фреймворков находятся в [`examples/express`](examples/express) и [`examples/hono`](examples/hono).
+Готовые примеры для фреймворков находятся в [`examples/`](examples) ([`express`](examples/express), [`hono`](examples/hono), [`fastify`](examples/fastify), [`nestjs`](examples/nestjs), [`nextjs`](examples/nextjs), [`telegram-grammy`](examples/telegram-grammy), [`cloudflare-worker`](examples/cloudflare-worker)).
 
 ## Разработка
 
