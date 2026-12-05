@@ -50,8 +50,9 @@ const webhook = new ClickWebhookHandler({
 });
 ```
 
-## Documentation
+## Documentation & Examples
 
 - **Website (EN / UZ / RU):** https://payuzs.github.io/providers/click
+- **Framework examples:** [`examples/`](https://github.com/payuzs/payuzs/tree/main/examples) (`express`, `hono`, `fastify`, `nestjs`, `nextjs`, `telegram-grammy`, `cloudflare-worker`)
 - **Repository:** https://github.com/payuzs/payuzs
 - **License:** [MIT](LICENSE)
