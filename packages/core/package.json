@@ -2,7 +2,21 @@
   "name": "@payuzs/core",
   "version": "0.1.1",
   "description": "Core payment gateway contracts, crypto, and HTTP utilities for Payuzs SDK",
-  "homepage": "https://payuzs.github.io/",
+  "keywords": [
+    "baas",
+    "crypto",
+    "fintech",
+    "hmac",
+    "http",
+    "md5",
+    "nodejs",
+    "payment",
+    "payment-gateway",
+    "payuzs",
+    "typescript",
+    "uzbekistan"
+  ],
+  "homepage": "https://payuzs.github.io",
   "bugs": {
     "url": "https://github.com/payuzs/payuzs/issues"
   },

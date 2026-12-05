@@ -2,7 +2,27 @@
   "name": "@payuzs/sdk",
   "version": "0.1.1",
   "description": "Unified zero-dependency Uzbekistan payment gateway SDK",
-  "homepage": "https://payuzs.github.io/",
+  "keywords": [
+    "baas",
+    "checkout",
+    "click",
+    "click-uz",
+    "express",
+    "fintech",
+    "hono",
+    "merchant-api",
+    "nodejs",
+    "payment",
+    "payment-gateway",
+    "payments",
+    "payuzs",
+    "sdk",
+    "typescript",
+    "uzbekistan",
+    "uzs",
+    "webhook"
+  ],
+  "homepage": "https://payuzs.github.io",
   "bugs": {
     "url": "https://github.com/payuzs/payuzs/issues"
   },
