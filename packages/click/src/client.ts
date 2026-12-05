@@ -131,7 +131,7 @@ export class ClickClient {
 
   private async getAuthHeaders(): Promise<Record<string, string>> {
     if (this.merchantUserId === undefined || this.merchantUserId === "") {
-      throw new Error(
+      throw new PayuzsError(
         "merchantUserId is required in ClickClientConfig to call Click Merchant Shop API",
       );
     }
@@ -170,7 +170,7 @@ export class ClickClient {
   async refundTransaction(params: ClickRefundParams): Promise<ClickRefundResponse> {
     const headers = await this.getAuthHeaders();
     return this.http.request<ClickRefundResponse>(
-      `/payment/reversal/${this.serviceId}/${params.paymentId}`,
+      `/payment/reversal/${encodeURIComponent(this.serviceId)}/${encodeURIComponent(params.paymentId)}`,
       {
         method: "DELETE",
         headers,

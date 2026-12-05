@@ -1,6 +1,6 @@
 {
   "name": "@payuzs/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Core payment gateway contracts, crypto, and HTTP utilities for Payuzs SDK",
   "homepage": "https://payuzs.github.io/",
   "bugs": {
