@@ -35,6 +35,13 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      # Publishing uses whatever version is in each package.json and skips git
+      # checks, so catch partial bumps and tag/version drift before npm sees them.
+      - name: Verify package versions
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+        run: node scripts/check-release-versions.ts
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
