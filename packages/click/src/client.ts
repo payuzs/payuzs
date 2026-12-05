@@ -21,13 +21,26 @@ const RESERVED_URL_KEYS = new Set([
   "communal_param",
 ]);
 
+/**
+ * Client for the Click Merchant Shop API and Click checkout links.
+ *
+ * Checkout URLs are generated locally. `checkTransaction` and `refundTransaction`
+ * call the Click Merchant API and require {@link ClickClientConfig.merchantUserId}.
+ */
 export class ClickClient {
+  /** Click service ID. */
   readonly serviceId: string;
+  /** Click merchant ID. */
   readonly merchantId: string;
+  /** Click merchant secret key. */
   readonly secretKey: string;
+  /** Merchant user ID used to authenticate Merchant Shop API calls. */
   readonly merchantUserId?: string;
   private readonly http: PayuzsHttpClient;
 
+  /**
+   * @param config - Click credentials and optional API URL/timeout overrides.
+   */
   constructor(config: ClickClientConfig) {
     this.serviceId = config.serviceId;
     this.merchantId = config.merchantId;
@@ -40,6 +53,18 @@ export class ClickClient {
     });
   }
 
+  /**
+   * Builds a Click checkout URL.
+   *
+   * Uses the `clickuz://` app link when `appLink` is `true`, otherwise the
+   * `https://my.click.uz` web checkout. `service_id`, `merchant_id`, `amount`, and
+   * `transaction_param` are always included; `return_url` and `communal_param` are
+   * included only when non-empty. Additional parameters whose keys are reserved or
+   * already present are skipped.
+   *
+   * @param options - Payment amount (UZS), merchant transaction ID, and optional link settings.
+   * @returns The complete checkout URL.
+   */
   generatePaymentUrl(options: ClickPaymentUrlOptions): string {
     const base = options.appLink === true ? CLICK_APP_CHECKOUT_URL : CLICK_WEB_CHECKOUT_URL;
     const params = new URLSearchParams({
@@ -68,6 +93,17 @@ export class ClickClient {
     return `${base}?${params.toString()}`;
   }
 
+  /**
+   * Parses Click return parameters from a full URL, a query string, or
+   * `URLSearchParams`.
+   *
+   * Fragments are ignored. `payment_id` is returned as a finite number, and
+   * `merchant_trans_id` is returned when non-empty. Invalid or missing input
+   * produces empty fields rather than throwing.
+   *
+   * @param input - URL, query string, or `URLSearchParams`.
+   * @returns Parsed payment ID, merchant transaction ID, and all raw parameters.
+   */
   parseReturnParams(input: string | URLSearchParams): ClickReturnParams {
     if (
       input === null ||
@@ -142,6 +178,19 @@ export class ClickClient {
     };
   }
 
+  /**
+   * Looks up a transaction status through the Click Merchant API.
+   *
+   * When `paymentId` is set, calls the `status` endpoint. Otherwise calls
+   * `status_by_mti` with `merchantTransId` and `paymentDate` (today's UTC date by
+   * default).
+   *
+   * @param params - Payment ID, or merchant transaction ID plus optional payment date.
+   * @returns Click status response.
+   * @throws {@link PayuzsError} When neither `paymentId` nor `merchantTransId` is provided,
+   *   or when `merchantUserId` is not configured.
+   * @throws {@link PayuzsApiError} On network or HTTP failure.
+   */
   async checkTransaction(
     params: ClickCheckTransactionParams,
   ): Promise<ClickCheckTransactionResponse> {
@@ -167,6 +216,16 @@ export class ClickClient {
     });
   }
 
+  /**
+   * Reverses a payment through the Click Merchant API.
+   *
+   * Sends a `DELETE` to the `payment/reversal` endpoint for the given payment ID.
+   *
+   * @param params - Payment ID to reverse.
+   * @returns Click reversal response.
+   * @throws {@link PayuzsError} When `merchantUserId` is not configured.
+   * @throws {@link PayuzsApiError} On network or HTTP failure.
+   */
   async refundTransaction(params: ClickRefundParams): Promise<ClickRefundResponse> {
     const headers = await this.getAuthHeaders();
     return this.http.request<ClickRefundResponse>(

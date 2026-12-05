@@ -21,11 +21,23 @@ function mergeHeadersCaseInsensitive(
   return result;
 }
 
+/**
+ * Small `fetch`-based HTTP client used by Payuzs gateway adapters.
+ *
+ * Requests time out with `AbortSignal.timeout` (30 seconds by default), JSON request
+ * bodies are serialized automatically, and JSON responses are parsed when the
+ * `content-type` header contains `application/json`. Non-2xx responses and network
+ * failures are surfaced as {@link PayuzsApiError}.
+ */
 export class PayuzsHttpClient {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
   private readonly defaultHeaders: Record<string, string>;
 
+  /**
+   * @param options - Optional base URL, default timeout, and default headers.
+   *   A configured `baseUrl` has trailing slashes removed.
+   */
   constructor(options?: HttpClientOptions) {
     this.baseUrl = options?.baseUrl?.replace(/\/+$/u, "") ?? "";
     this.timeoutMs = options?.timeoutMs ?? 30000;
@@ -35,6 +47,21 @@ export class PayuzsHttpClient {
     );
   }
 
+  /**
+   * Performs an HTTP request and returns the parsed response body.
+   *
+   * `pathOrUrl` may be absolute (`http://` or `https://`) or relative to the
+   * configured base URL. Header names are merged case-insensitively, with request
+   * headers overriding client defaults. A `string`, `FormData`, or
+   * `URLSearchParams` body is sent as-is; any other body is JSON-serialized unless a
+   * `Content-Type` header is already set.
+   *
+   * @typeParam T - Expected response body type.
+   * @param pathOrUrl - Absolute URL or path to request.
+   * @param options - Request method, headers, body, and per-request timeout.
+   * @returns The parsed response body, or the raw text when it is not JSON.
+   * @throws {@link PayuzsApiError} On network failure (status `0`) or a non-2xx response.
+   */
   async request<T>(pathOrUrl: string, options?: RequestOptions): Promise<T> {
     const isAbsolute = /^https?:\/\//iu.test(pathOrUrl);
     const url = isAbsolute
@@ -103,10 +130,21 @@ export class PayuzsHttpClient {
     return responseData as T;
   }
 
+  /**
+   * Sends a `GET` request. Equivalent to {@link request} with `method: "GET"`.
+   *
+   * @typeParam T - Expected response body type.
+   */
   get<T>(url: string, options?: Omit<RequestOptions, "method">): Promise<T> {
     return this.request<T>(url, { ...options, method: "GET" });
   }
 
+  /**
+   * Sends a `POST` request. Equivalent to {@link request} with `method: "POST"`.
+   *
+   * @typeParam T - Expected response body type.
+   * @param body - Request body; non-string values are JSON-serialized by {@link request}.
+   */
   post<T>(
     url: string,
     body?: unknown,
