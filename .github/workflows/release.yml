@@ -24,6 +24,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Publishing uses whatever version is in each package.json and skips git
+      # checks, so catch partial bumps and tag/version drift before npm sees them.
+      - name: Verify package versions
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+        run: node scripts/check-release-versions.ts
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:

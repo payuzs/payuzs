@@ -35,3 +35,8 @@ jobs:
 
       - name: Run tests
         run: pnpm run test
+
+      # `pnpm run build` only builds @payuzs/*; framework examples are typechecked
+      # but never bundled, so framework-specific build errors stay invisible.
+      - name: Build Next.js example
+        run: pnpm --filter example-nextjs run build
