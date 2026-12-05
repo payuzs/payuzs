@@ -53,8 +53,9 @@ const webhook = new ClickWebhookHandler({
 ## Merchant API
 
 Set `merchantUserId` in the client config. Every method signs the
-`Auth: <merchantUserId>:<sha1(timestamp + secretKey)>:<timestamp>` header and returns
-Click's raw `{ error_code, error_note, ... }` envelope, so use `isClickSuccess`:
+`Auth: <merchantUserId>:<sha1(timestamp + secretKey)>:<timestamp>` header. All
+methods except `getFiscalData` return Click's raw `{ error_code, error_note, ... }`
+envelope (check it with `isClickSuccess`); `getFiscalData` returns `{ paymentId, qrCodeURL }` directly:
 
 ```ts
 import { isClickSuccess } from "@payuzs/click";
@@ -71,14 +72,23 @@ if (isClickSuccess(invoice)) {
 const token = await click.createCardToken({
   cardNumber: "8600123412341234",
   expireDate: "0526",
-  temporary: true,
+  temporary: false,
 });
-await click.verifyCardToken({ cardToken: token.card_token!, smsCode: "123456" });
-await click.payWithCardToken({
+if (!isClickSuccess(token)) {
+  throw new Error(token.error_note);
+}
+const verified = await click.verifyCardToken({ cardToken: token.card_token!, smsCode: "123456" });
+if (!isClickSuccess(verified)) {
+  throw new Error(verified.error_note);
+}
+const charge = await click.payWithCardToken({
   cardToken: token.card_token!,
   amount: 50000,
   transactionParameter: "order_1002",
 });
+if (!isClickSuccess(charge)) {
+  throw new Error(charge.error_note);
+}
 ```
 
 | Area          | Methods                                                                     |

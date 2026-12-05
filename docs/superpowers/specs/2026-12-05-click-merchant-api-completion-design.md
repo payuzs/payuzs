@@ -229,9 +229,10 @@ New interfaces, one per request/response pair:
 - `ClickPassPaymentParams`, `ClickPassPaymentResponse`, `ClickPassConfirmParams`,
   `ClickPassConfirmResponse`, `ClickPassConfirmationModeResponse`
 
-All response types carry `error_code: number` and `error_note: string` to match the
+Except `ClickFiscalDataResponse` (`getFiscalData`, which returns `{ paymentId, qrCodeURL }`),
+all response types carry `error_code: number` and `error_note: string` to match the
 documented Merchant API envelope. They are plain data; throwing on `error_code !== 0`
-would hide Click's invoice/CLICK Pass status codes, so methods return the envelope
+would hide Click's invoice/CLICK Pass status codes, so envelope methods return the envelope
 and expose `isClickSuccess(response)`.
 
 `ClickPaymentUrlOptions` gains `merchantUserId?: string` and

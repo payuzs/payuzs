@@ -71,6 +71,25 @@ describe("ClickClient fiscalization and CLICK Pass", () => {
       expect(globalThis.fetch).not.toHaveBeenCalled();
     });
 
+    it("copies items before awaiting auth so caller mutation cannot empty the request", async () => {
+      const client = new ClickClient(config);
+      vi.mocked(globalThis.fetch).mockResolvedValueOnce(
+        jsonResponse({ error_code: 0, error_note: "Success" }),
+      );
+
+      const items = [fiscalItem];
+      const promise = client.submitFiscalItems({ paymentId: 987654321, items });
+      items.length = 0;
+      await promise;
+
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/payment/ofd_data/submit_items"),
+        expect.objectContaining({
+          body: expect.stringContaining('"Name":"Pomidor (kg)"'),
+        }),
+      );
+    });
+
     it("submits a QR receipt", async () => {
       const client = new ClickClient(config);
       vi.mocked(globalThis.fetch).mockResolvedValueOnce(

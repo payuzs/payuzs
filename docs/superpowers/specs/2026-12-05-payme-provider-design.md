@@ -111,9 +111,13 @@ dual ESM/CJS, `vp pack`.
 const handler = new PaymeMerchantHandler({
   key: process.env.PAYME_KEY!,
   store: new PaymeMemoryStore(), // or a DB-backed implementation
-  locale: "uz",                  // default error language
-  onOrderPaid?: (ctx) => Promise<void>,
-  onOrderCancelled?: (ctx) => Promise<void>,
+  locale: "uz", // default error language
+  onOrderPaid: async (ctx) => {
+    /* mark order paid */
+  },
+  onOrderCancelled: async (ctx) => {
+    /* mark order cancelled */
+  },
 });
 
 const response = await handler.handle(rawBody, requestHeaders);
@@ -149,9 +153,11 @@ interface PaymeTransaction {
 interface PaymeStore {
   getOrder(account: Record<string, string>): Promise<PaymeOrder | undefined>;
   getTransaction(paymeId: string): Promise<PaymeTransaction | undefined>;
-  getActiveTransaction(account): Promise<PaymeTransaction | undefined>;
-  createTransaction(tx: PaymeTransaction): Promise<void>;
-  updateTransaction(tx: PaymeTransaction): Promise<void>;
+  getActiveTransaction(account: Record<string, string>): Promise<PaymeTransaction | undefined>;
+  /** Atomically inserts if no active (`state === 1`) transaction exists for `tx.account`; returns false on conflict. */
+  createTransaction(tx: PaymeTransaction): Promise<boolean>;
+  /** Atomically transitions `tx` only when stored state matches `expectedState`; returns false on conflict. */
+  updateTransaction(tx: PaymeTransaction, expectedState: PaymeTransactionState): Promise<boolean>;
   listTransactions(from: number, to: number): Promise<PaymeTransaction[]>;
   saveFiscalData(paymeId: string, type: "PERFORM" | "CANCEL", data: PaymeFiscalData): Promise<void>;
 }
@@ -161,13 +167,14 @@ interface PaymeOrder {
   amount: number; // tiyin, must match the transaction
   account: Record<string, string>;
   status: "pending" | "paid" | "cancelled";
+  delivered?: boolean;
 }
 ```
 
 Store requirements documented in JSDoc:
 
-- Unique constraint on `transaction.id`.
-- Atomic compare-and-set on state transitions (no double perform/cancel).
+- Unique constraint on `transaction.id` and partial unique constraint on active (`state === 1`) transaction per `account` enforced atomically by `createTransaction`.
+- Atomic compare-and-set on state transitions (`updateTransaction(tx, expectedState)` returning `boolean` so concurrent perform/cancel cannot both succeed).
 - `listTransactions` filters on the **Payme** `time`, not the merchant create time.
 
 ### 5.3 Method behaviour
@@ -177,17 +184,22 @@ Success: `{ allow: true }` (optional `additional`, `detail`). Wrong amount →
 `-31001`. Missing order → `-31050`…`-31099` with `data` naming the account field
 and a localized `message`.
 
-**CreateTransaction** — if `id` exists, return the stored result (idempotent). If
-another active transaction exists for the account → `-31008`. Otherwise create with
-state `1`, `createTime = now`, `transaction = store sequence`.
+**CreateTransaction** — if `id` exists, check timeout (if expired, `-31008`) and verify
+`state === 1` and stored order/amount still match, then return the stored result
+(idempotent). Otherwise check order/amount (`CheckPerformTransaction` rules); if another
+active transaction exists for the account (enforced atomically by `createTransaction`) →
+`-31008`. Otherwise create with state `1`, `createTime = now`, `transaction = store sequence`.
 
 **PerformTransaction** — unknown → `-31003`; already `2` → return stored result;
-`-1`/`-2` or timed out → `-31008`; otherwise state `2`, `performTime = now`, fire
-`onOrderPaid`.
+`-1`/`-2` or timed out → `-31008`; otherwise atomically CAS `1 → 2` with
+`performTime = now`, then invoke `onOrderPaid` (callbacks must be idempotent; if
+`onOrderPaid` throws, propagate or queue via durable outbox so Payme retries without
+double-transitioning).
 
 **CancelTransaction** — unknown → `-31003`; already cancelled → return stored;
-delivered order → `-31007`; `2` → `-2`, `1` → `-1`, `cancelTime = now`,
-`reason = params.reason`, fire `onOrderCancelled`.
+delivered order (`order.delivered === true`) → `-31007`; otherwise atomically CAS
+`2 → -2` or `1 → -1` with `cancelTime = now` and `reason = params.reason`, then invoke
+idempotent `onOrderCancelled` (with retry/outbox safety on failure).
 
 **CheckTransaction** — return `create_time`, `perform_time`, `cancel_time`,
 `transaction`, `state`, `reason` (and `receivers` when present).
@@ -199,23 +211,22 @@ delivered order → `-31007`; `2` → `-2`, `1` → `-1`, `cancelTime = now`,
 
 ### 5.4 Timeout handling
 
-A helper `expireIfNeeded(tx, now)` runs on every read of an `state === 1`
-transaction: if `now - tx.time > 43_200_000`, transition to `-1`, reason `4`,
-`cancelTime = now`, and persist. This keeps `CheckTransaction` and `GetStatement`
+A helper `expireIfNeeded(tx, now)` runs on every read of a `state === 1`
+transaction: if `now - tx.time >= 43_200_000`, atomically transition to `-1`,
+reason `4`, `cancelTime = now`, and persist via `updateTransaction(expired, 1)`. This keeps `CheckTransaction` and `GetStatement`
 consistent even if Payme never calls `CancelTransaction`.
 
 ## 6. Checkout Builder
 
 ```ts
+// Minimal form matching Payme's documented Base64 fixture:
 PaymeCheckout.buildUrl({
   merchantId: "587f72c72cac0d162c722ae2",
   amount: 500, // tiyin
   account: { order_id: "197" },
-  lang: "uz",
-  returnUrl: "https://shop.uz/payme/:transaction",
-  callbackTimeout: 15000,
-  currency: "860",
 });
+// Optional parameters: lang ("uz" | "ru" | "en"), returnUrl ("https://shop.uz/payme/:transaction"),
+// callbackTimeout (15000), currency ("860") are appended to the encoded payload when provided.
 // https://checkout.paycom.uz/base64(m=...;ac.order_id=197;a=500;l=uz;c=...;ct=15000;cr=860)
 ```
 

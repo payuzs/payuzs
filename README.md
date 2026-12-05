@@ -71,7 +71,8 @@ See working framework examples in [`examples/`](examples) ([`express`](examples/
 | Fiscalization (OFD) | `submitFiscalItems`, `submitFiscalQrCode`, `getFiscalData`                             |
 | CLICK Pass          | `clickPassPayment`, `confirmClickPassPayment`, `setClickPassConfirmation`              |
 
-Merchant API methods need `merchantUserId` in the client config and return Click's raw
+Merchant API methods need `merchantUserId` in the client config. Except for `getFiscalData`
+(which returns `{ paymentId, qrCodeURL }`), methods return Click's raw
 `{ error_code, error_note, ... }` envelope; use `isClickSuccess(response)` to check it.
 
 ### Invoices and card-on-file
@@ -88,7 +89,7 @@ const invoice = await click.createInvoice({
 const token = await click.createCardToken({
   cardNumber: "8600123412341234",
   expireDate: "0526",
-  temporary: true,
+  temporary: false,
 });
 await click.verifyCardToken({ cardToken: token.card_token!, smsCode: "123456" });
 const charge = await click.payWithCardToken({

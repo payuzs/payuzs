@@ -71,9 +71,9 @@ const webhook = new ClickWebhookHandler({
 | Фискализация (OFD) | `submitFiscalItems`, `submitFiscalQrCode`, `getFiscalData`                    |
 | CLICK Pass         | `clickPassPayment`, `confirmClickPassPayment`, `setClickPassConfirmation`     |
 
-Методам Merchant API нужен `merchantUserId` в конфигурации клиента. Они возвращают
-исходный конверт Click `{ error_code, error_note, ... }`; проверяйте его через
-`isClickSuccess(response)`.
+Методам Merchant API нужен `merchantUserId` в конфигурации клиента. Все методы, кроме
+`getFiscalData` (возвращает `{ paymentId, qrCodeURL }`), возвращают исходный конверт Click
+`{ error_code, error_note, ... }`; проверяйте его через `isClickSuccess(response)`.
 
 ### Инвойсы и сохранённые карты
 
@@ -89,7 +89,7 @@ const invoice = await click.createInvoice({
 const token = await click.createCardToken({
   cardNumber: "8600123412341234",
   expireDate: "0526",
-  temporary: true,
+  temporary: false,
 });
 await click.verifyCardToken({ cardToken: token.card_token!, smsCode: "123456" });
 const charge = await click.payWithCardToken({

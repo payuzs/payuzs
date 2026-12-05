@@ -128,13 +128,14 @@ export class ClickMerchantApi extends ClickClientBase {
     if (params.items.length === 0) {
       return Promise.reject(new PayuzsError("items must contain at least one fiscal item"));
     }
+    const items = params.items.map((item) => ({ ...item }));
     return this.merchantRequest<ClickFiscalSubmitResponse>(
       "/payment/ofd_data/submit_items",
       "POST",
       {
         service_id: this.serviceIdValue,
         payment_id: params.paymentId,
-        items: params.items,
+        items,
         received_ecash: params.receivedEcash ?? 0,
         received_cash: params.receivedCash ?? 0,
         received_card: params.receivedCard ?? 0,

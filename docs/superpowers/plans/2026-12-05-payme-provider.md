@@ -45,7 +45,7 @@ contract; outbound Subscribe client in a separate module.
 - [ ] Copy `packages/click/package.json` shape: name `@payuzs/payme`, version
       `0.1.0`, `sideEffects: false`, exports map, `vp pack src/index.ts --dts -f esm,cjs`.
 - [ ] Add `@payuzs/payme` to `@payuzs/sdk` dependencies and re-export.
-- [ ] `vp build` produces dist for the empty entry.
+- [ ] `vp run build` produces dist for the empty entry.
 - [ ] Commit `feat(payme): scaffold package`.
 
 ### Task 2: Types, errors, auth
@@ -109,11 +109,12 @@ contract; outbound Subscribe client in a separate module.
 
 ### Task 7: Adapters and example
 
-**Files:** `examples/express/src/payme.ts`, `examples/hono/src/payme.ts`,
-`examples/nextjs/src/app/api/payme/route.ts`, tests in each example
+**Files:** `packages/payme/src/adapters/{express,fastify,hono,nextjs,cloudflare-workers}.ts`,
+`packages/payme/tests/adapters.test.ts`, `examples/express/src/payme.ts`,
+`examples/hono/src/payme.ts`, `examples/nextjs/src/app/api/payme/route.ts`, tests in each example
 
-- [ ] Express: `app.post("/payme", express.text({ type: "*/*" }), handler)`.
-- [ ] Hono and Next.js route handlers read the raw body and forward headers.
+- [ ] Express adapter + example: mount `app.post("/payme", express.text({ type: "*/*" }), handler)` before any global `express.json()` middleware.
+- [ ] Fastify, Hono, Next.js, and Cloudflare Workers adapters read the raw body and forward headers.
 - [ ] Example store backed by an in-memory order list with one seeded order.
 - [ ] Commit `feat(examples): Payme merchant endpoint`.
 
@@ -140,7 +141,7 @@ contract; outbound Subscribe client in a separate module.
 
 ## Acceptance
 
-- `vp check && vp test && vp build` green.
+- `pnpm run build && vp check && vp test` green.
 - All two official sandbox scenarios pass against the example app (manual runbook
   recorded with dates).
 - Error envelopes match the documented shapes byte-for-byte in tests.

@@ -41,7 +41,11 @@ function formatCheckoutAmount(amount: number): string {
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new PayuzsError("amount must be a positive finite number");
   }
-  return amount.toFixed(2);
+  const formatted = amount.toFixed(2);
+  if (Number(formatted) <= 0) {
+    throw new PayuzsError("amount must be a positive finite number");
+  }
+  return formatted;
 }
 
 /**

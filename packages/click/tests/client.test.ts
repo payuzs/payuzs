@@ -106,14 +106,22 @@ describe("ClickClient", () => {
       expect(parsed.searchParams.get("amount")).toBe("15000.00");
     });
 
-    it("rejects non-positive or non-finite amounts", () => {
+    it("rejects non-positive, sub-cent zero-rounding, or non-finite amounts", () => {
       const client = new ClickClient(config);
       expect(() => client.generatePaymentUrl({ amount: 0, transactionParam: "order_1" })).toThrow(
         PayuzsError,
       );
       expect(() =>
+        client.generatePaymentUrl({ amount: 0.001, transactionParam: "order_1" }),
+      ).toThrow(PayuzsError);
+      expect(() =>
         client.generatePaymentUrl({ amount: Number.POSITIVE_INFINITY, transactionParam: "o" }),
       ).toThrow(PayuzsError);
+      expect(
+        new URL(
+          client.generatePaymentUrl({ amount: 0.01, transactionParam: "o" }),
+        ).searchParams.get("amount"),
+      ).toBe("0.01");
     });
   });
 

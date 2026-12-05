@@ -71,7 +71,8 @@ Freymvork misollarini [`examples/`](examples) papkasida ko'ring ([`express`](exa
 | Fiskalizatsiya (OFD)  | `submitFiscalItems`, `submitFiscalQrCode`, `getFiscalData`                  |
 | CLICK Pass            | `clickPassPayment`, `confirmClickPassPayment`, `setClickPassConfirmation`   |
 
-Merchant API metodlari uchun klient sozlamasida `merchantUserId` kerak. Ular Click'ning
+Merchant API metodlari uchun klient sozlamasida `merchantUserId` kerak. `getFiscalData`
+(`{ paymentId, qrCodeURL }` qaytaradi) dan tashqari barcha metodlar Click'ning
 asl `{ error_code, error_note, ... }` javobini qaytaradi; tekshirish uchun
 `isClickSuccess(response)` dan foydalaning.
 
@@ -89,7 +90,7 @@ const invoice = await click.createInvoice({
 const token = await click.createCardToken({
   cardNumber: "8600123412341234",
   expireDate: "0526",
-  temporary: true,
+  temporary: false,
 });
 await click.verifyCardToken({ cardToken: token.card_token!, smsCode: "123456" });
 const charge = await click.payWithCardToken({

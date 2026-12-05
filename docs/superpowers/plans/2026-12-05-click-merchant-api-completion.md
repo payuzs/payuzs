@@ -133,6 +133,6 @@ Backward compatible; one documented behaviour change (2-decimal checkout amounts
 ## Acceptance
 
 - New tests fail before implementation and pass after.
-- `vp check && vp test && vp build` green on a clean checkout.
+- `pnpm run build && vp check && vp test` green on a clean checkout.
 - No `TODO` or unimplemented branch left in `packages/click/src`.
 - PR body links the spec and lists the coverage matrix.
