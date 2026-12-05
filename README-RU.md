@@ -9,7 +9,7 @@
 | Пакет           | Описание                                                                                                             |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `@payuzs/sdk`   | Объединяющий пакет с реэкспортом базовых утилит и адаптеров (`@payuzs/sdk`, `@payuzs/sdk/click`, `@payuzs/sdk/core`) |
-| `@payuzs/click` | Клиент Click Merchant & Shop API, генерация ссылок на оплату, проверка подписи и обработчик webhook'ов               |
+| `@payuzs/click` | Полный клиент Click: ссылки на оплату, webhook'и Shop API, инвойсы, токены карт, фискализация и CLICK Pass           |
 | `@payuzs/core`  | Общие классы ошибок, HTTP-клиент, криптографические утилиты и базовые контракты                                      |
 
 ## Быстрый старт (Click)
@@ -58,6 +58,46 @@ const webhook = new ClickWebhookHandler({
 ```
 
 Готовые примеры для фреймворков находятся в [`examples/`](examples) ([`express`](examples/express), [`hono`](examples/hono), [`fastify`](examples/fastify), [`nestjs`](examples/nestjs), [`nextjs`](examples/nextjs), [`telegram-grammy`](examples/telegram-grammy), [`cloudflare-worker`](examples/cloudflare-worker)).
+
+## Покрытие Click
+
+| Область            | Методы                                                                        |
+| ------------------ | ----------------------------------------------------------------------------- |
+| Ссылки на оплату   | `generatePaymentUrl` (web + `clickuz://`), `parseReturnParams`                |
+| Webhook'и Shop API | `ClickWebhookHandler` для Prepare / Complete / Cancel с проверкой MD5-подписи |
+| Merchant API       | `checkTransaction`, `refundTransaction`                                       |
+| Инвойсы            | `createInvoice`, `getInvoiceStatus`                                           |
+| Токены карт        | `createCardToken`, `verifyCardToken`, `payWithCardToken`, `deleteCardToken`   |
+| Фискализация (OFD) | `submitFiscalItems`, `submitFiscalQrCode`, `getFiscalData`                    |
+| CLICK Pass         | `clickPassPayment`, `confirmClickPassPayment`, `setClickPassConfirmation`     |
+
+Методам Merchant API нужен `merchantUserId` в конфигурации клиента. Все методы, кроме
+`getFiscalData` (возвращает `{ paymentId, qrCodeURL }`), возвращают исходный конверт Click
+`{ error_code, error_note, ... }`; проверяйте его через `isClickSuccess(response)`.
+
+### Инвойсы и сохранённые карты
+
+```ts
+// Создайте инвойс, который Click отправит на телефон клиента
+const invoice = await click.createInvoice({
+  amount: 50000,
+  phoneNumber: "998901234567",
+  merchantTransId: "order_1001",
+});
+
+// Токенизируйте карту один раз, затем списывайте без её реквизитов
+const token = await click.createCardToken({
+  cardNumber: "8600123412341234",
+  expireDate: "0526",
+  temporary: false,
+});
+await click.verifyCardToken({ cardToken: token.card_token!, smsCode: "123456" });
+const charge = await click.payWithCardToken({
+  cardToken: token.card_token!,
+  amount: 50000,
+  transactionParameter: "order_1002",
+});
+```
 
 ## Разработка
 

@@ -22,6 +22,38 @@ describe("@payuzs/sdk exports", () => {
     expect(parsed.paymentId).toBe(456);
   });
 
+  it("exports the full Click merchant API surface from root", () => {
+    expect(RootSdk.isClickSuccess).toBeDefined();
+    expect(RootSdk.isClickSuccess({ error_code: 0 })).toBe(true);
+    expect(RootSdk.isClickSuccess({ error_code: -1 })).toBe(false);
+
+    const client = new RootSdk.ClickClient({
+      serviceId: "1",
+      merchantId: "2",
+      secretKey: "3",
+      merchantUserId: "4",
+    });
+    for (const method of [
+      "generatePaymentUrl",
+      "createInvoice",
+      "getInvoiceStatus",
+      "checkTransaction",
+      "refundTransaction",
+      "createCardToken",
+      "verifyCardToken",
+      "payWithCardToken",
+      "deleteCardToken",
+      "submitFiscalItems",
+      "submitFiscalQrCode",
+      "getFiscalData",
+      "clickPassPayment",
+      "confirmClickPassPayment",
+      "setClickPassConfirmation",
+    ] as const) {
+      expect(typeof client[method]).toBe("function");
+    }
+  });
+
   it("exports core utilities from root", () => {
     expect(RootSdk.PayuzsError).toBeDefined();
     expect(RootSdk.PayuzsHttpClient).toBeDefined();

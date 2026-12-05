@@ -1,6 +1,6 @@
 # @payuzs/click
 
-Zero-dependency TypeScript/JavaScript SDK for [Click](https://click.uz/) checkout URLs, return parameter parsing, Prepare/Complete/Cancel webhook verification, and Merchant Shop API calls.
+Zero-dependency TypeScript/JavaScript SDK for [Click](https://click.uz/): checkout URLs, return parameter parsing, Prepare/Complete/Cancel webhook verification, Merchant API payments, invoices, card tokens, fiscalization, and CLICK Pass.
 
 ## Installation
 
@@ -49,6 +49,55 @@ const webhook = new ClickWebhookHandler({
   },
 });
 ```
+
+## Merchant API
+
+Set `merchantUserId` in the client config. Every method signs the
+`Auth: <merchantUserId>:<sha1(timestamp + secretKey)>:<timestamp>` header. All
+methods except `getFiscalData` return Click's raw `{ error_code, error_note, ... }`
+envelope (check it with `isClickSuccess`); `getFiscalData` returns `{ paymentId, qrCodeURL }` directly:
+
+```ts
+import { isClickSuccess } from "@payuzs/click";
+
+const invoice = await click.createInvoice({
+  amount: 50000,
+  phoneNumber: "998901234567",
+  merchantTransId: "order_1001",
+});
+if (isClickSuccess(invoice)) {
+  console.log(invoice.invoice_id);
+}
+
+const token = await click.createCardToken({
+  cardNumber: "8600123412341234",
+  expireDate: "0526",
+  temporary: false,
+});
+if (!isClickSuccess(token)) {
+  throw new Error(token.error_note);
+}
+const verified = await click.verifyCardToken({ cardToken: token.card_token!, smsCode: "123456" });
+if (!isClickSuccess(verified)) {
+  throw new Error(verified.error_note);
+}
+const charge = await click.payWithCardToken({
+  cardToken: token.card_token!,
+  amount: 50000,
+  transactionParameter: "order_1002",
+});
+if (!isClickSuccess(charge)) {
+  throw new Error(charge.error_note);
+}
+```
+
+| Area          | Methods                                                                     |
+| ------------- | --------------------------------------------------------------------------- |
+| Payments      | `checkTransaction`, `refundTransaction`                                     |
+| Invoices      | `createInvoice`, `getInvoiceStatus`                                         |
+| Card tokens   | `createCardToken`, `verifyCardToken`, `payWithCardToken`, `deleteCardToken` |
+| Fiscalization | `submitFiscalItems`, `submitFiscalQrCode`, `getFiscalData`                  |
+| CLICK Pass    | `clickPassPayment`, `confirmClickPassPayment`, `setClickPassConfirmation`   |
 
 ## Documentation & Examples
 

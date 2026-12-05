@@ -1,58 +1,60 @@
-import { PayuzsError, PayuzsHttpClient, sha1 } from "@payuzs/core";
+import { PayuzsError } from "@payuzs/core";
+import { ClickPassApi } from "./click-pass-api.js";
 import type {
   ClickCheckTransactionParams,
   ClickCheckTransactionResponse,
-  ClickClientConfig,
   ClickPaymentUrlOptions,
   ClickRefundParams,
   ClickRefundResponse,
   ClickReturnParams,
 } from "./types.js";
 
-const DEFAULT_CLICK_BASE_URL = "https://api.click.uz/v2/merchant";
 const CLICK_WEB_CHECKOUT_URL = "https://my.click.uz/services/pay";
 const CLICK_APP_CHECKOUT_URL = "clickuz://services/pay";
 const RESERVED_URL_KEYS = new Set([
   "service_id",
   "merchant_id",
+  "merchant_user_id",
   "amount",
   "transaction_param",
   "return_url",
+  "card_type",
   "communal_param",
 ]);
 
 /**
- * Client for the Click Merchant Shop API and Click checkout links.
+ * Returns `true` when a Click Merchant API response reports success.
  *
- * Checkout URLs are generated locally. `checkTransaction` and `refundTransaction`
- * call the Click Merchant API and require {@link ClickClientConfig.merchantUserId}.
+ * @param response - Any Click response carrying an `error_code`.
  */
-export class ClickClient {
-  /** Click service ID. */
-  readonly serviceId: string;
-  /** Click merchant ID. */
-  readonly merchantId: string;
-  /** Click merchant secret key. */
-  readonly secretKey: string;
-  /** Merchant user ID used to authenticate Merchant Shop API calls. */
-  readonly merchantUserId?: string;
-  private readonly http: PayuzsHttpClient;
+export function isClickSuccess(response: { error_code: number }): boolean {
+  return response.error_code === 0;
+}
 
-  /**
-   * @param config - Click credentials and optional API URL/timeout overrides.
-   */
-  constructor(config: ClickClientConfig) {
-    this.serviceId = config.serviceId;
-    this.merchantId = config.merchantId;
-    this.secretKey = config.secretKey;
-    this.merchantUserId = config.merchantUserId;
-
-    this.http = new PayuzsHttpClient({
-      baseUrl: config.baseUrl ?? DEFAULT_CLICK_BASE_URL,
-      timeoutMs: config.timeoutMs ?? 30000,
-    });
+/**
+ * Formats a UZS amount the way Click checkout links expect it (`N.NN`).
+ *
+ * @param amount - Positive amount in UZS.
+ * @throws {@link PayuzsError} When the amount is not a positive finite number.
+ */
+function formatCheckoutAmount(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new PayuzsError("amount must be a positive finite number");
   }
+  const formatted = amount.toFixed(2);
+  if (Number(formatted) <= 0) {
+    throw new PayuzsError("amount must be a positive finite number");
+  }
+  return formatted;
+}
 
+/**
+ * Client for the Click Merchant API, CLICK Pass, and Click checkout links.
+ *
+ * Checkout URLs are generated locally. Every other method signs a Merchant API
+ * request and requires {@link ClickClientConfig.merchantUserId}.
+ */
+export class ClickClient extends ClickPassApi {
   /**
    * Builds a Click checkout URL.
    *
@@ -70,9 +72,17 @@ export class ClickClient {
     const params = new URLSearchParams({
       service_id: this.serviceId,
       merchant_id: this.merchantId,
-      amount: String(options.amount),
+      amount: formatCheckoutAmount(options.amount),
       transaction_param: options.transactionParam,
     });
+
+    if (options.merchantUserId !== undefined && options.merchantUserId !== "") {
+      params.set("merchant_user_id", options.merchantUserId);
+    }
+
+    if (options.cardType !== undefined) {
+      params.set("card_type", options.cardType);
+    }
 
     if (options.returnUrl !== undefined && options.returnUrl !== "") {
       params.set("return_url", options.returnUrl);
@@ -162,19 +172,6 @@ export class ClickClient {
       paymentId,
       merchantTransId,
       rawParams,
-    };
-  }
-
-  private async getAuthHeaders(): Promise<Record<string, string>> {
-    if (this.merchantUserId === undefined || this.merchantUserId === "") {
-      throw new PayuzsError(
-        "merchantUserId is required in ClickClientConfig to call Click Merchant Shop API",
-      );
-    }
-    const timestamp = Math.floor(Date.now() / 1000);
-    const digest = await sha1(`${timestamp}${this.secretKey}`);
-    return {
-      Auth: `${this.merchantUserId}:${digest}:${timestamp}`,
     };
   }
 

@@ -1,4 +1,4 @@
-export const CORE_VERSION = "0.1.1";
+export const CORE_VERSION = "0.2.0";
 export * from "./crypto/index.js";
 export * from "./errors/index.js";
 export * from "./http/index.js";

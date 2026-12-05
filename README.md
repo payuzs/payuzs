@@ -9,7 +9,7 @@ Unified, zero-dependency TypeScript/JavaScript SDK for Uzbekistan's payment gate
 | Package         | Description                                                                                                               |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `@payuzs/sdk`   | Umbrella package re-exporting core helpers and provider adapters (`@payuzs/sdk`, `@payuzs/sdk/click`, `@payuzs/sdk/core`) |
-| `@payuzs/click` | Click Merchant & Shop API client, checkout URL builder, signature verification, and webhook handler                       |
+| `@payuzs/click` | Complete Click client: checkout links, Shop API webhooks, invoices, card tokens, fiscalization, and CLICK Pass            |
 | `@payuzs/core`  | Shared error types, HTTP client, cryptographic helpers (`sha1`, `md5`, etc.), and contracts                               |
 
 ## Quick Start (Click)
@@ -58,6 +58,46 @@ const webhook = new ClickWebhookHandler({
 ```
 
 See working framework examples in [`examples/`](examples) ([`express`](examples/express), [`hono`](examples/hono), [`fastify`](examples/fastify), [`nestjs`](examples/nestjs), [`nextjs`](examples/nextjs), [`telegram-grammy`](examples/telegram-grammy), [`cloudflare-worker`](examples/cloudflare-worker)).
+
+## Click Coverage
+
+| Surface             | Methods                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| Checkout links      | `generatePaymentUrl` (web + `clickuz://`), `parseReturnParams`                         |
+| Shop API webhooks   | `ClickWebhookHandler` for Prepare / Complete / Cancel, with MD5 signature verification |
+| Merchant API        | `checkTransaction`, `refundTransaction`                                                |
+| Invoices            | `createInvoice`, `getInvoiceStatus`                                                    |
+| Card tokens         | `createCardToken`, `verifyCardToken`, `payWithCardToken`, `deleteCardToken`            |
+| Fiscalization (OFD) | `submitFiscalItems`, `submitFiscalQrCode`, `getFiscalData`                             |
+| CLICK Pass          | `clickPassPayment`, `confirmClickPassPayment`, `setClickPassConfirmation`              |
+
+Merchant API methods need `merchantUserId` in the client config. Except for `getFiscalData`
+(which returns `{ paymentId, qrCodeURL }`), methods return Click's raw
+`{ error_code, error_note, ... }` envelope; use `isClickSuccess(response)` to check it.
+
+### Invoices and card-on-file
+
+```ts
+// Create an invoice Click delivers to the customer's phone
+const invoice = await click.createInvoice({
+  amount: 50000,
+  phoneNumber: "998901234567",
+  merchantTransId: "order_1001",
+});
+
+// Tokenize a card once, then charge it later without the card details
+const token = await click.createCardToken({
+  cardNumber: "8600123412341234",
+  expireDate: "0526",
+  temporary: false,
+});
+await click.verifyCardToken({ cardToken: token.card_token!, smsCode: "123456" });
+const charge = await click.payWithCardToken({
+  cardToken: token.card_token!,
+  amount: 50000,
+  transactionParameter: "order_1002",
+});
+```
 
 ## Development
 

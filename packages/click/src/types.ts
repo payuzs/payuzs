@@ -66,6 +66,10 @@ export interface ClickPaymentUrlOptions {
   returnUrl?: string;
   /** When `true`, builds the `clickuz://` app checkout link instead of the web link. */
   appLink?: boolean;
+  /** User ID in the merchant's system. Omitted when empty. */
+  merchantUserId?: string;
+  /** Restrict the payment page to a card network. Omitted when not set. */
+  cardType?: "uzcard" | "humo";
   /** Communal payment parameter, when applicable. Omitted when empty. */
   communalParam?: string;
   /** Extra query parameters. Reserved keys are ignored when set here. */

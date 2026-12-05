@@ -73,6 +73,8 @@ describe("ClickClient", () => {
         additionalParams: {
           service_id: "hacked",
           merchant_id: "hacked",
+          merchant_user_id: "hacked",
+          card_type: "humo",
           amount: 999999,
           transaction_param: "hacked",
           return_url: "hacked",
@@ -83,11 +85,43 @@ describe("ClickClient", () => {
       const parsed = new URL(url);
       expect(parsed.searchParams.get("service_id")).toBe("12345");
       expect(parsed.searchParams.get("merchant_id")).toBe("67890");
-      expect(parsed.searchParams.get("amount")).toBe("15000");
+      expect(parsed.searchParams.get("amount")).toBe("15000.00");
       expect(parsed.searchParams.get("transaction_param")).toBe("order_1");
       expect(parsed.searchParams.get("return_url")).toBe("https://myshop.uz/return");
       expect(parsed.searchParams.get("communal_param")).toBe("comm_1");
       expect(parsed.searchParams.get("custom_ref")).toBe("safe_val");
+    });
+
+    it("includes merchant_user_id and card_type when provided", () => {
+      const client = new ClickClient(config);
+      const url = client.generatePaymentUrl({
+        amount: 15000,
+        transactionParam: "order_1",
+        merchantUserId: "11111",
+        cardType: "humo",
+      });
+      const parsed = new URL(url);
+      expect(parsed.searchParams.get("merchant_user_id")).toBe("11111");
+      expect(parsed.searchParams.get("card_type")).toBe("humo");
+      expect(parsed.searchParams.get("amount")).toBe("15000.00");
+    });
+
+    it("rejects non-positive, sub-cent zero-rounding, or non-finite amounts", () => {
+      const client = new ClickClient(config);
+      expect(() => client.generatePaymentUrl({ amount: 0, transactionParam: "order_1" })).toThrow(
+        PayuzsError,
+      );
+      expect(() =>
+        client.generatePaymentUrl({ amount: 0.001, transactionParam: "order_1" }),
+      ).toThrow(PayuzsError);
+      expect(() =>
+        client.generatePaymentUrl({ amount: Number.POSITIVE_INFINITY, transactionParam: "o" }),
+      ).toThrow(PayuzsError);
+      expect(
+        new URL(
+          client.generatePaymentUrl({ amount: 0.01, transactionParam: "o" }),
+        ).searchParams.get("amount"),
+      ).toBe("0.01");
     });
   });
 
