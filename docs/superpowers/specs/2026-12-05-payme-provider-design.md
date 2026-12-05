@@ -65,21 +65,21 @@ lines, with the transaction state machine, idempotency, auth, error envelope, an
 
 ### Error codes
 
-| Code | Meaning |
-| --- | --- |
-| `-32300` | Method is not POST |
-| `-32700` | JSON parse error |
-| `-32600` | Missing/invalid RPC fields |
-| `-32601` | Method not found |
-| `-32504` | Insufficient privileges (auth) |
-| `-32400` | System/internal error |
-| `-31001` | Wrong amount |
-| `-31003` | Transaction not found |
-| `-31007` | Cannot cancel, goods/services delivered |
-| `-31008` | Operation impossible in current state |
+| Code              | Meaning                                                                        |
+| ----------------- | ------------------------------------------------------------------------------ |
+| `-32300`          | Method is not POST                                                             |
+| `-32700`          | JSON parse error                                                               |
+| `-32600`          | Missing/invalid RPC fields                                                     |
+| `-32601`          | Method not found                                                               |
+| `-32504`          | Insufficient privileges (auth)                                                 |
+| `-32400`          | System/internal error                                                          |
+| `-31001`          | Wrong amount                                                                   |
+| `-31003`          | Transaction not found                                                          |
+| `-31007`          | Cannot cancel, goods/services delivered                                        |
+| `-31008`          | Operation impossible in current state                                          |
 | `-31050`…`-31099` | Bad `account` input; `message` localized and `data` names the account subfield |
-| `-32001` | Fiscal receipt id not found |
-| `-32602` | Invalid fiscal params |
+| `-32001`          | Fiscal receipt id not found                                                    |
+| `-32602`          | Invalid fiscal params                                                          |
 
 ## 4. Package Layout
 
@@ -133,14 +133,14 @@ const response = await handler.handle(rawBody, requestHeaders);
 
 ```ts
 interface PaymeTransaction {
-  id: string;              // Payme id, unique
-  time: number;            // Payme creation time (ms)
-  amount: number;          // tiyin
+  id: string; // Payme id, unique
+  time: number; // Payme creation time (ms)
+  amount: number; // tiyin
   account: Record<string, string>;
   createTime: number;
   performTime: number;
   cancelTime: number;
-  transaction: string;     // merchant-side reference
+  transaction: string; // merchant-side reference
   state: 1 | 2 | -1 | -2;
   reason: number | null;
   receivers?: PaymeReceiver[];
@@ -158,7 +158,7 @@ interface PaymeStore {
 
 interface PaymeOrder {
   id: string;
-  amount: number;  // tiyin, must match the transaction
+  amount: number; // tiyin, must match the transaction
   account: Record<string, string>;
   status: "pending" | "paid" | "cancelled";
 }
@@ -209,7 +209,7 @@ consistent even if Payme never calls `CancelTransaction`.
 ```ts
 PaymeCheckout.buildUrl({
   merchantId: "587f72c72cac0d162c722ae2",
-  amount: 500,                 // tiyin
+  amount: 500, // tiyin
   account: { order_id: "197" },
   lang: "uz",
   returnUrl: "https://shop.uz/payme/:transaction",
@@ -263,13 +263,13 @@ Merchant-initiated client, separate module so the inbound handler stays small.
 
 ## 10. Risks
 
-| Risk | Mitigation |
-| --- | --- |
+| Risk                                                                     | Mitigation                                                                                                  |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | Basic-auth login may be a cashbox-specific login, not literally `Paycom` | Make the login configurable (`username`, default `"Paycom"`); verify in sandbox before docs claim otherwise |
-| Payme retries aggressively on non-200 | Always answer HTTP 200 with a valid RPC envelope |
-| Store implementations may race on perform/cancel | Document atomic transitions; memory store mutexes per transaction id |
-| Fiscalization is optional and easy to skip | Handler exposes `SetFiscalData`; docs mark it optional but supported |
-| Localized error text must exist in ru/uz/en | Ship the full message table; allow overrides |
+| Payme retries aggressively on non-200                                    | Always answer HTTP 200 with a valid RPC envelope                                                            |
+| Store implementations may race on perform/cancel                         | Document atomic transitions; memory store mutexes per transaction id                                        |
+| Fiscalization is optional and easy to skip                               | Handler exposes `SetFiscalData`; docs mark it optional but supported                                        |
+| Localized error text must exist in ru/uz/en                              | Ship the full message table; allow overrides                                                                |
 
 ## 11. Acceptance
 

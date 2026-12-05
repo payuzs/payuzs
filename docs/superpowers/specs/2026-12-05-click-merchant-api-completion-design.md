@@ -54,25 +54,25 @@ recurring charges, without hand-rolling HTTP calls.
 
 ## 3. Coverage Matrix
 
-| Area | Endpoint | 0.1.1 | 0.2.0 |
-| --- | --- | --- | --- |
-| Checkout link (web + app) | `https://my.click.uz/services/pay`, `clickuz://services/pay` | Yes | Add `merchant_user_id`, `card_type`, 2-decimal amount |
-| Shop API callback | Prepare `action=0`, Complete `action=1`, cancel via negative error | Yes | Unchanged |
-| Invoice | `POST /v2/merchant/invoice/create` | No | Yes |
-| Invoice status | `GET /v2/merchant/invoice/status/:service_id/:invoice_id` | No | Yes |
-| Payment status | `GET /v2/merchant/payment/status/:service_id/:payment_id` | Yes | Unchanged |
-| Payment status by MTI | `GET /v2/merchant/payment/status_by_mti/:service_id/:merchant_trans_id/:date` | Yes | Unchanged |
-| Reversal | `DELETE /v2/merchant/payment/reversal/:service_id/:payment_id` | Yes | Unchanged |
-| Card token — create | `POST /v2/merchant/card_token/request` | No | Yes |
-| Card token — verify | `POST /v2/merchant/card_token/verify` | No | Yes |
-| Card token — charge | `POST /v2/merchant/card_token/payment` | No | Yes |
-| Card token — delete | `DELETE /v2/merchant/card_token/:service_id/:card_token` | No | Yes |
-| Fiscal — items | `POST /v2/merchant/payment/ofd_data/submit_items` | No | Yes |
-| Fiscal — QR receipt | `POST /v2/merchant/payment/ofd_data/submit_qrcode` | No | Yes |
-| Fiscal — read | `GET /v2/merchant/payment/ofd_data/:service_id/:payment_id` | No | Yes |
-| CLICK Pass — pay | `POST /v2/merchant/click_pass/payment` | No | Yes |
-| CLICK Pass — confirm | `POST /v2/merchant/click_pass/confirm` | No | Yes |
-| CLICK Pass — confirmation mode | `PUT` / `DELETE /v2/merchant/click_pass/confirmation/:service_id` | No | Yes |
+| Area                           | Endpoint                                                                      | 0.1.1 | 0.2.0                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------- | ----- | ----------------------------------------------------- |
+| Checkout link (web + app)      | `https://my.click.uz/services/pay`, `clickuz://services/pay`                  | Yes   | Add `merchant_user_id`, `card_type`, 2-decimal amount |
+| Shop API callback              | Prepare `action=0`, Complete `action=1`, cancel via negative error            | Yes   | Unchanged                                             |
+| Invoice                        | `POST /v2/merchant/invoice/create`                                            | No    | Yes                                                   |
+| Invoice status                 | `GET /v2/merchant/invoice/status/:service_id/:invoice_id`                     | No    | Yes                                                   |
+| Payment status                 | `GET /v2/merchant/payment/status/:service_id/:payment_id`                     | Yes   | Unchanged                                             |
+| Payment status by MTI          | `GET /v2/merchant/payment/status_by_mti/:service_id/:merchant_trans_id/:date` | Yes   | Unchanged                                             |
+| Reversal                       | `DELETE /v2/merchant/payment/reversal/:service_id/:payment_id`                | Yes   | Unchanged                                             |
+| Card token — create            | `POST /v2/merchant/card_token/request`                                        | No    | Yes                                                   |
+| Card token — verify            | `POST /v2/merchant/card_token/verify`                                         | No    | Yes                                                   |
+| Card token — charge            | `POST /v2/merchant/card_token/payment`                                        | No    | Yes                                                   |
+| Card token — delete            | `DELETE /v2/merchant/card_token/:service_id/:card_token`                      | No    | Yes                                                   |
+| Fiscal — items                 | `POST /v2/merchant/payment/ofd_data/submit_items`                             | No    | Yes                                                   |
+| Fiscal — QR receipt            | `POST /v2/merchant/payment/ofd_data/submit_qrcode`                            | No    | Yes                                                   |
+| Fiscal — read                  | `GET /v2/merchant/payment/ofd_data/:service_id/:payment_id`                   | No    | Yes                                                   |
+| CLICK Pass — pay               | `POST /v2/merchant/click_pass/payment`                                        | No    | Yes                                                   |
+| CLICK Pass — confirm           | `POST /v2/merchant/click_pass/confirm`                                        | No    | Yes                                                   |
+| CLICK Pass — confirmation mode | `PUT` / `DELETE /v2/merchant/click_pass/confirmation/:service_id`             | No    | Yes                                                   |
 
 ## 4. Verified Wire Contracts
 
@@ -241,20 +241,20 @@ and expose `isClickSuccess(response)`.
 
 Add one method per endpoint, all using the existing private `getAuthHeaders()`:
 
-| Method | HTTP |
-| --- | --- |
-| `createInvoice(params)` | `POST /invoice/create` |
-| `getInvoiceStatus(invoiceId)` | `GET /invoice/status/{serviceId}/{invoiceId}` |
-| `createCardToken(params)` | `POST /card_token/request` |
-| `verifyCardToken(params)` | `POST /card_token/verify` |
-| `payWithCardToken(params)` | `POST /card_token/payment` |
-| `deleteCardToken(cardToken)` | `DELETE /card_token/{serviceId}/{cardToken}` |
-| `submitFiscalItems(params)` | `POST /payment/ofd_data/submit_items` |
-| `submitFiscalQrCode(params)` | `POST /payment/ofd_data/submit_qrcode` |
-| `getFiscalData(paymentId)` | `GET /payment/ofd_data/{serviceId}/{paymentId}` |
-| `clickPassPayment(params)` | `POST /click_pass/payment` |
-| `confirmClickPassPayment(paymentId)` | `POST /click_pass/confirm` |
-| `setClickPassConfirmation(enabled)` | `PUT` / `DELETE /click_pass/confirmation/{serviceId}` |
+| Method                               | HTTP                                                  |
+| ------------------------------------ | ----------------------------------------------------- |
+| `createInvoice(params)`              | `POST /invoice/create`                                |
+| `getInvoiceStatus(invoiceId)`        | `GET /invoice/status/{serviceId}/{invoiceId}`         |
+| `createCardToken(params)`            | `POST /card_token/request`                            |
+| `verifyCardToken(params)`            | `POST /card_token/verify`                             |
+| `payWithCardToken(params)`           | `POST /card_token/payment`                            |
+| `deleteCardToken(cardToken)`         | `DELETE /card_token/{serviceId}/{cardToken}`          |
+| `submitFiscalItems(params)`          | `POST /payment/ofd_data/submit_items`                 |
+| `submitFiscalQrCode(params)`         | `POST /payment/ofd_data/submit_qrcode`                |
+| `getFiscalData(paymentId)`           | `GET /payment/ofd_data/{serviceId}/{paymentId}`       |
+| `clickPassPayment(params)`           | `POST /click_pass/payment`                            |
+| `confirmClickPassPayment(paymentId)` | `POST /click_pass/confirm`                            |
+| `setClickPassConfirmation(enabled)`  | `PUT` / `DELETE /click_pass/confirmation/{serviceId}` |
 
 Rules:
 
@@ -291,13 +291,13 @@ checkout URL amounts now always have two decimals. No exports are removed.
 
 ## 6. Risks
 
-| Risk | Mitigation |
-| --- | --- |
+| Risk                                                                        | Mitigation                                                                    |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Card token create is documented without `Auth`; Click may reject the header | Keep `Auth`; verify in sandbox; open a Click support ticket with the doc link |
-| Invoice status codes are unpublished | Return raw integers; no invented enum |
-| Fiscal field names are PascalCase and strict | Mirror the doc exactly; unit tests use the documented sample payloads |
-| CLICK Pass confirmation mode is service-wide | Method takes a boolean and documents the blast radius in JSDoc |
-| Amount formatting change alters generated URLs | Call it out in CHANGELOG and test both web and app links |
+| Invoice status codes are unpublished                                        | Return raw integers; no invented enum                                         |
+| Fiscal field names are PascalCase and strict                                | Mirror the doc exactly; unit tests use the documented sample payloads         |
+| CLICK Pass confirmation mode is service-wide                                | Method takes a boolean and documents the blast radius in JSDoc                |
+| Amount formatting change alters generated URLs                              | Call it out in CHANGELOG and test both web and app links                      |
 
 ## 7. Acceptance
 

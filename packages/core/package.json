@@ -1,6 +1,6 @@
 {
   "name": "@payuzs/core",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Core payment gateway contracts, crypto, and HTTP utilities for Payuzs SDK",
   "keywords": [
     "baas",

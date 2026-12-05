@@ -9,7 +9,7 @@ O'zbekiston to'lov tizimlari va Banking-as-a-Service (BaaS) API'lari uchun yagon
 | Paket           | Tavsifi                                                                                                                       |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `@payuzs/sdk`   | Asosiy yordamchilar va provayder adapterlarini birlashtiruvchi paket (`@payuzs/sdk`, `@payuzs/sdk/click`, `@payuzs/sdk/core`) |
-| `@payuzs/click` | Click Merchant & Shop API mijozi, to'lov havolasi yaratish, imzo tekshirish va webhook handler                                |
+| `@payuzs/click` | To'liq Click mijozi: to'lov havolalari, Shop API webhook'lari, invoicelar, karta tokenlari, fiskalizatsiya va CLICK Pass      |
 | `@payuzs/core`  | Umumiy xato turlari, HTTP mijoz, kriptografik yordamchilar va asosiy interfeyslar                                             |
 
 ## Tez boshlash (Click)
@@ -58,6 +58,46 @@ const webhook = new ClickWebhookHandler({
 ```
 
 Freymvork misollarini [`examples/`](examples) papkasida ko'ring ([`express`](examples/express), [`hono`](examples/hono), [`fastify`](examples/fastify), [`nestjs`](examples/nestjs), [`nextjs`](examples/nextjs), [`telegram-grammy`](examples/telegram-grammy), [`cloudflare-worker`](examples/cloudflare-worker)).
+
+## Click qamrovi
+
+| Soha                  | Metodlar                                                                    |
+| --------------------- | --------------------------------------------------------------------------- |
+| To'lov havolalari     | `generatePaymentUrl` (web + `clickuz://`), `parseReturnParams`              |
+| Shop API webhook'lari | `ClickWebhookHandler` — Prepare / Complete / Cancel va MD5 imzo tekshiruvi  |
+| Merchant API          | `checkTransaction`, `refundTransaction`                                     |
+| Invoicelar            | `createInvoice`, `getInvoiceStatus`                                         |
+| Karta tokenlari       | `createCardToken`, `verifyCardToken`, `payWithCardToken`, `deleteCardToken` |
+| Fiskalizatsiya (OFD)  | `submitFiscalItems`, `submitFiscalQrCode`, `getFiscalData`                  |
+| CLICK Pass            | `clickPassPayment`, `confirmClickPassPayment`, `setClickPassConfirmation`   |
+
+Merchant API metodlari uchun klient sozlamasida `merchantUserId` kerak. Ular Click'ning
+asl `{ error_code, error_note, ... }` javobini qaytaradi; tekshirish uchun
+`isClickSuccess(response)` dan foydalaning.
+
+### Invoicelar va saqlangan kartalar
+
+```ts
+// Click mijoz telefoniga yuboradigan invoice yarating
+const invoice = await click.createInvoice({
+  amount: 50000,
+  phoneNumber: "998901234567",
+  merchantTransId: "order_1001",
+});
+
+// Kartani bir marta tokenlashtirib, keyin rekvizitlarsiz yechib oling
+const token = await click.createCardToken({
+  cardNumber: "8600123412341234",
+  expireDate: "0526",
+  temporary: true,
+});
+await click.verifyCardToken({ cardToken: token.card_token!, smsCode: "123456" });
+const charge = await click.payWithCardToken({
+  cardToken: token.card_token!,
+  amount: 50000,
+  transactionParameter: "order_1002",
+});
+```
 
 ## Ishlab chiqish
 
