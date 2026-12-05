@@ -16,6 +16,21 @@ function isScalar(value: unknown): value is string | number {
   return typeof value === "string" || (typeof value === "number" && Number.isFinite(value));
 }
 
+/**
+ * Verifies a Click webhook signature.
+ *
+ * The expected MD5 digest is computed from
+ * `click_trans_id + service_id + secretKey + merchant_trans_id + [merchant_prepare_id] + amount + action + sign_time`,
+ * where `merchant_prepare_id` is included only for the complete action. The digest
+ * is compared against the trimmed, lowercased `sign_string` in constant time.
+ * The amount is tried as received, then as a two-decimal fixed string, then as an
+ * unpadded number.
+ *
+ * @param payload - Raw webhook payload to verify.
+ * @param secretKey - Click merchant secret key.
+ * @returns `true` when all required fields are present and the signature matches;
+ *   otherwise `false`.
+ */
 export function verifyClickSignature(payload: ClickWebhookPayload, secretKey: string): boolean {
   if (
     payload === null ||
