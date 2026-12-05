@@ -52,6 +52,6 @@ const webhook = new ClickWebhookHandler({
 
 ## Documentation
 
-- **Website (EN / UZ / RU):** https://payuzs.github.io/providers/click/
+- **Website (EN / UZ / RU):** https://payuzs.github.io/providers/click
 - **Repository:** https://github.com/payuzs/payuzs
 - **License:** [MIT](LICENSE)
