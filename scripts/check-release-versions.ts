@@ -51,10 +51,25 @@ const dirs = entries.filter((entry) => entry.isDirectory()).map((entry) => entry
 const packages = (
   await Promise.all(
     dirs.map(async (dir): Promise<PackageManifest | null> => {
+      const manifestPath = `${packagesDir}${dir}/package.json`;
+      let raw: string;
       try {
-        const raw = await readFile(`${packagesDir}${dir}/package.json`, "utf8");
-        return asManifest(JSON.parse(raw));
-      } catch {
+        raw = await readFile(manifestPath, "utf8");
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+        fail(`Failed to read ${manifestPath}: ${(err as Error).message}`);
+        return null;
+      }
+
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        const manifest = asManifest(parsed);
+        if (manifest === null) {
+          fail(`${manifestPath} must define string "name" and "version" fields.`);
+        }
+        return manifest;
+      } catch (err) {
+        fail(`Failed to parse ${manifestPath}: ${(err as Error).message}`);
         return null;
       }
     }),
