@@ -57,7 +57,7 @@ const webhook = new ClickWebhookHandler({
 });
 ```
 
-Freymvork misollarini [`examples/express`](examples/express) va [`examples/hono`](examples/hono) papkalarida ko'ring.
+Freymvork misollarini [`examples/`](examples) papkasida ko'ring ([`express`](examples/express), [`hono`](examples/hono), [`fastify`](examples/fastify), [`nestjs`](examples/nestjs), [`nextjs`](examples/nextjs), [`telegram-grammy`](examples/telegram-grammy), [`cloudflare-worker`](examples/cloudflare-worker)).
 
 ## Ishlab chiqish
 

@@ -57,7 +57,7 @@ const webhook = new ClickWebhookHandler({
 });
 ```
 
-See working framework examples in [`examples/express`](examples/express) and [`examples/hono`](examples/hono).
+See working framework examples in [`examples/`](examples) ([`express`](examples/express), [`hono`](examples/hono), [`fastify`](examples/fastify), [`nestjs`](examples/nestjs), [`nextjs`](examples/nextjs), [`telegram-grammy`](examples/telegram-grammy), [`cloudflare-worker`](examples/cloudflare-worker)).
 
 ## Development
 
